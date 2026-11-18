@@ -1,0 +1,27 @@
+# ===== 体积过大 / 中间产物，不入库 =====
+
+# 企业原始资料（单份最大 161MB，超过 Gitee 单文件 100MB 限制）
+data_workspace/enterprise_credit_data/
+
+# docx 解包产生的媒体文件（图片，体积大且是中间产物）
+**/media/
+
+# 常见大体积二进制文件
+*.docx
+*.wps
+*.pdf
+*.xlsx
+*.zip
+*.rar
+*.7z
+
+# ===== 开发产物 =====
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+node_modules/
+.vscode/
+.idea/
+*.log
+*.skill
