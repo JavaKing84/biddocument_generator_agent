@@ -1,5 +1,7 @@
 # 安全审计报告（企业数据与 Git 泄露）
 
+> 第三轮（2026-12-13）复扫补充见文末「八、第三轮复扫结果」；本轮未重写历史、未推送 GitHub。
+
 - 审计日期：2026-12-13
 - 审计范围：本地仓库 `/home/user/Dev/Projects/pyproject/biddocument`、三个远端（`upstream`、`gitee`、`github`）、企业数据目录 `/home/user/Dev/Projects/pyproject/enterprise_credit_data`
 - 审计方法：`git ls-files`、`git ls-tree`、`git log --diff-filter=A`、`git ls-remote` 结果核对，GitHub REST API 可见性查询，全仓库文本检索（手机号、身份证号、统一社会信用代码、企业名称）
@@ -62,3 +64,56 @@ python tools/check_git_safety.py --pre-push   # 推送前
 ```
 
 任何一次检查不通过即阻断，不推送。
+
+## 八、第三轮复扫结果（2026-12-13）
+
+### 1. 工具与命令
+
+```bash
+python tools/check_git_safety.py            # 当前工作树 + 跟踪文件内容
+python tools/check_git_safety.py --history-all   # 全历史新增文件（只输出 SHA + 路径）
+git ls-files
+```
+
+第三轮把 `tools/check_git_safety.py` 扩充为三类规则：
+
+- 路径：企业资料目录、私有目录、`ocr_output/private_index/real_documents`、公章/营业执照/身份证类文件、`*.pfx`；
+- 内容：统一社会信用代码、身份证号、手机号、私钥、API Key；
+- 历史：`--history-all` 全分支扫描，只输出 `SHA + 路径 + 命中规则`，不打印文件内容；
+- 例外：`demo/synthetic/` 且首行含 `SYNTHETIC DEMO DATA` 的文件按合成数据放行。
+
+### 2. 当前工作树
+
+- `git ls-files`：无企业原始文件、无公章、无真实合同、无真实索引；
+- 内容扫描：通过（退出码 0）；
+- 本轮新增 `demo/synthetic/` 全部标注合成来源，未复制真实资料。
+
+### 3. 全历史扫描（只报路径）
+
+`--history-all` 共命中 **220** 条，分类如下：
+
+| 类型 | 命中数（约） | 代表路径（已脱敏） | 风险 |
+|---|---|---|---|
+| `__pycache__/*.pyc` | 21 | `.skills/.../scripts/__pycache__/*` | 低（构建产物，但不应入库） |
+| 真实招标/响应文档（`tests/input/*.docx`） | 9 | `tests/input/…招标要求与响应格式.docx` | 中（含项目名称，可能含企业信息） |
+| 业务工作区产物（`data_workspace/project_work_data/*`） | 约 150 | `…/生成结果/…`、`…/00_数据上下文.json` | **高**（含企业信息与生成标书） |
+| 企业资料目录占位/说明（`data_workspace/enterprise_credit_data/*`） | 约 40 | `…/数据准备说明.md`、`…/.keep` | 中（目录结构暴露，内容多为说明） |
+
+关键提交：`bc8f71c`（初始导入）、`c7d0bc7`（企业目录说明）、`4b4ac15`、`9aee0c0`（生成标书）、`e1397ea`（真实招标文档）。
+
+### 4. 处置状态
+
+| 项 | 状态 |
+|---|---|
+| 本地原始资料 | 完整保留，未删除、未修改 |
+| 远端历史重写 | **未执行**（需授权） |
+| GitHub 推送 | **暂停**（仓库 public 且历史含企业数据；若继续推送不会新增敏感内容，但暴露面已存在） |
+| Gitee A/B 推送 | 允许（私有仓库，且新提交不含企业数据） |
+| 客户/老师通知 | 建议由项目负责人执行，附本报告第二、八节 |
+
+### 5. 建议（待授权后执行）
+
+1. 将 GitHub 仓库转为 private（最小动作，立即降低暴露面）；
+2. 如需彻底清理：`git filter-repo --invert-paths --path data_workspace --path tests/input`，三个远端统一重写并强制推送；
+3. 重写前先做全量镜像备份，并通知所有协作者重新克隆；
+4. 清理后重新执行 `--history-all`，确认命中归零。
