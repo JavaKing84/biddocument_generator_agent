@@ -1,8 +1,5 @@
 # ===== 体积过大 / 中间产物，不入库 =====
 
-# 企业原始资料（单份最大 161MB，超过 Gitee 单文件 100MB 限制）
-data_workspace/enterprise_credit_data/
-
 # docx 解包产生的媒体文件（图片，体积大且是中间产物）
 **/media/
 
@@ -14,14 +11,61 @@ data_workspace/enterprise_credit_data/
 *.zip
 *.rar
 *.7z
+*.doc
+
+# ===== 企业真实数据与业务工作区（严禁入库）=====
+# 只保留占位 .keep 与流程说明，其余一律排除
+data_workspace/enterprise_credit_data/*
+!data_workspace/enterprise_credit_data/.keep
+data_workspace/project_work_data/*
+!data_workspace/project_work_data/.keep
+data_workspace/upload_temp/*
+!data_workspace/upload_temp/.keep
+data_workspace/project_bidding_data/*
+!data_workspace/project_bidding_data/.keep
+!data_workspace/project_bidding_data/询问/
+data_workspace/project_bidding_data/询问/*
+
+# 生成产物与运行输出
+生成结果/
+output/
+outputs/
+待填清单/
+待完善投标文件.docx
+缺项清单.docx
+**/enterprise_data_inventory.*
+**/*_ocr.txt
+**/ocr/
+
+# ===== 敏感配置与凭据 =====
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+credentials*
+*secret*
+*token*
+api_key*
+apikey*
 
 # ===== 开发产物 =====
 __pycache__/
 *.pyc
 *.pyo
 .venv/
+venv/
 node_modules/
 .vscode/
 .idea/
 *.log
 *.skill
+.pytest_cache/
+.coverage
+htmlcov/
+tests/_output/
+tests/artifacts/
+/临时/
+/tmp/
