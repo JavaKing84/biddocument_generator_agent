@@ -4,7 +4,7 @@
 - 仓库：`/home/user/Dev/Projects/pyproject/biddocument`
 - 分支：`develop`
 - 基线：`bc8f71c`（远端原有 HEAD）
-- 交付 HEAD：`aff532b`（含本报告提交）
+- 交付 HEAD：`develop` 分支最新提交（下表为交付链；本报告自身提交位于链末）
 
 ## 一、验收结论
 
