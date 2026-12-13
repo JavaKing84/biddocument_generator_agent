@@ -1,0 +1,69 @@
+{
+  "template_id": "SYN-001",
+  "template_version": "1.0",
+  "project": {
+    "name": "示例设备采购项目第一标段",
+    "purchaser": "示例招标单位",
+    "organizer": "示例招标代理",
+    "类型": "货物"
+  },
+  "chapter_types": {"fixed_form": "只填槽位", "narrative": "按规格书写", "attachment": "列清单"},
+  "hard_rules": ["报价三处一致", "不得负偏离"],
+  "veto_risks": ["未提交营业执照", "报价超过最高限价"],
+  "chapters": [
+    {
+      "id": "ch01",
+      "no": "一",
+      "title": "投标函",
+      "type": "fixed_form",
+      "required": true,
+      "verbatim": "致：{{招标人名称}}\n我方参加{{项目名称}}投标，投标总报价为人民币{{投标报价}}元（大写：{{投标报价大写}}）。\n投标人：{{投标人名称}}（盖章）\n法定代表人或授权代表：{{法定代表人姓名}}\n日期：{{年}}年{{月}}月{{日}}日\n",
+      "fields": [
+        {"key": "投标人名称", "label": "投标人名称", "source": "credit", "required": true},
+        {"key": "投标报价", "label": "投标报价", "source": "project_data", "required": true}
+      ],
+      "checks": ["报价与报价表一致"]
+    },
+    {
+      "id": "ch02",
+      "no": "二",
+      "title": "法定代表人身份证明",
+      "type": "fixed_form",
+      "required": true,
+      "verbatim": "法定代表人身份证明\n单位名称：{{投标人名称}}\n姓名：{{法定代表人姓名}}　职务：{{法定代表人职务}}\n特此证明。\n",
+      "fields": [
+        {"key": "法定代表人姓名", "label": "法定代表人姓名", "source": "credit", "required": true},
+        {"key": "法定代表人职务", "label": "法定代表人职务", "source": "credit", "required": false}
+      ],
+      "checks": ["姓名与身份证一致"]
+    },
+    {
+      "id": "ch03",
+      "no": "五",
+      "title": "技术方案",
+      "type": "narrative",
+      "required": true,
+      "outline": ["技术参数响应", "供货与实施计划", "质量保证措施"],
+      "checks": ["技术参数逐条响应", "无负偏离"]
+    },
+    {
+      "id": "ch04",
+      "no": "六",
+      "title": "商务响应",
+      "type": "narrative",
+      "required": true,
+      "outline": ["企业资质", "同类业绩", "财务状况"],
+      "checks": ["业绩证明齐全", "体系认证有效"]
+    },
+    {
+      "id": "ch05",
+      "no": "七",
+      "title": "售后服务方案",
+      "type": "narrative",
+      "required": true,
+      "outline": ["响应时限", "备品备件", "培训计划"],
+      "checks": ["响应时间不超过4小时"]
+    }
+  ],
+  "pending": []
+}

@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"id": "DQ-001", "type": "invalidBid", "content": "未提供营业执照", "severity": "critical", "keywords": ["营业执照"]},
+    {"id": "DQ-002", "type": "rejectionItem", "content": "投标报价超过最高限价", "severity": "critical", "keywords": ["投标总报价"]},
+    {"id": "DQ-003", "type": "rejectionItem", "content": "未提交售后服务方案", "severity": "warning", "keywords": ["售后服务方案"]}
+  ]
+}

@@ -1,7 +1,6 @@
 ---
 name: bid-writing-suite
-description: 标书全流程一体技能——把"一套招标/采购文件 + 企业资信 + 项目决策值"变成"可交付的投标文件"。覆盖五阶段：①识别与分析招标文件（多格式提取、判断工程/货物/服务采购类型、产出招标正文分析与标书写作要求模版）；②识别标书种类定写作口径（工程/货物/服务、政采八种采购方式、框架协议、EPC、勘察设计监理、机电产品国际招标）；③准备企业事实与项目数据（缺失项填写表单、证据核验、禁止编造）；④生成标书（模版驱动：商务标书+技术标书两册独立成册、目录各自从"一/1"起算；或原格式保真：待完善投标文件+G 编号缺项清单）；⑤质检与缺项闭环（一致性自检、评分、目录页码定稿、补件销项）。当用户上传或指定招标/采购文件，要求"解析招标文件、识别采购类型、生成写作要求模版、写标书、生成投标文件/投标书/商务标书/技术标书、标缺项、出缺项清单、生成响应文件、开标前自查、判断这类标书怎么写"时使用；即使用户只提到解析、模版、生成、缺项、格式、盖章、偏离表、技术参数等片段，也应主动查阅本技能。
-whenToUse: 用户提供招标/采购文件要求解析、生成写作要求模版，或已有模版/响应格式要求生成商务标书+技术标书、缺项清单、开标前自查时。
+description: 投标/标书全流程技能。解析招标采购文件，识别采购类型与评分办法，生成评分矩阵与企业资料匹配，分析企业真实竞争优势，规划逐章大纲并生成商务标书与技术标书，最后做废标风险、评分覆盖、全文一致性与 Word 排版质检。当用户给出招标/采购文件或响应格式，要求解析招标文件、拆解评分标准、生成写作要求模版、写标书、生成投标文件/响应文件、商务标/技术标、缺项清单、开标前自查、废标检查时使用；提到评分办法、评分矩阵、技术参数、偏离表、业绩、资质、盖章、目录页码等片段时也应查阅。
 ---
 
 # 标书全流程一体技能（bid-writing-suite）
@@ -34,17 +33,18 @@ python scripts/self_test.py
 - 只咨询"某章怎么写"且不涉及具体项目 → 直接读 `references/chapter-writing.md` 回答即可；
 - 已有成品标书只需排版 → 只用 `references/format-spec.md` 与 render 脚本。
 
-## 2. 全流程总览（五阶段流水线）
+## 2. 全流程总览（六阶段流水线）
 
 ```text
-阶段① 识别分析 ──→ 阶段② 种类定口径 ──→ 阶段③ 数据准备 ──→ 阶段④ 生成标书 ──→ 阶段⑤ 质检闭环
-run_analyze.py      tender-types.md      make_form.py /       generate_bid.py 或    check_bid.py /
-（正文分析+模版）    三问识别法            run_generate.py      run_generate.py       evaluate_bid.py /
-                                          企业资信准备          （两条路径）           finalize_navigation.py
+阶段① 识别分析 ──→ 阶段② 种类定口径 ──→ 阶段③ 评分矩阵与竞争优势 ──→ 阶段④ 数据准备 ──→ 阶段⑤ 生成标书 ──→ 阶段⑥ 质检闭环
+run_analyze.py      tender-types.md      scoring_matrix.py /           make_form.py /       generate_bid.py 或    check_bid.py /
+（正文分析+模版）    三问识别法            advantage_report.py           run_generate.py      run_generate.py       evaluate_bid.py /
+                                                                       企业资信准备          （两条路径）           finalize_navigation.py
 ```
 
-- 阶段①③④⑤有脚本支撑，阶段②是写作决策——**先选对口径，再动笔**；
-- 每阶段产出都是下一阶段的输入契约；信息不足时**停下来问**，不臆造。
+- 每阶段的产出都是下一阶段的输入契约；信息不足时**停下来问**，不臆造；
+- 阶段③是"得分主线"：评分点 → 分值 → 章节 → 企业资料 → 策略，一环断掉就补件，不要直接开写；
+- 阶段④⑤⑥有脚本支撑，阶段②③包含写作决策——**先选对口径、先对齐评分点，再动笔**。
 
 ## 3. 阶段①：识别与分析招标文件
 
@@ -75,7 +75,35 @@ python scripts/run_analyze.py --dir <招标文件目录> --out <项目输出目�
 
 口径差异直接影响写法，例如：企业框架协议招标**只报单价/费率不报总量**；国际招标境外货物以 **CIF/CIP** 计评标价；EPC 技术标"先讲怎么管再讲怎么干"；政采非招标方式更看**逐条响应性**。同一项目多标段按标段分别判定；文件名与内容冲突时以评审办法章为准并当场提示操作者。
 
-## 5. 阶段③：准备数据（企业事实 + 项目决策值）
+## 5. 阶段③：评分矩阵与竞争优势（得分主线）
+
+### 5.1 评分矩阵（必做）
+
+把评分办法变成可核对的矩阵，再决定每章写什么、写多深。
+
+```bash
+# 已有结构化评分标准（推荐）
+python scripts/scoring_matrix.py --scoring 评分标准.json --template 标书写作要求模版.json --out 评分矩阵
+# 只有正文分析时，脚本会从评分办法文本中尽力提取评分点
+python scripts/scoring_matrix.py --analysis 正文分析.json --template 标书写作要求模版.json --out 评分矩阵
+```
+
+产出 `评分矩阵.json/.md`，每个评分点包含：编号、分类、分值、评分内容、得分条件、招标原文、证据（文件/页码）、企业资料、完整度、策略、**对应章节**、状态。
+
+校验规则（退出码 1 会阻断）：
+- 分值合计 ≠ 招标总分 → **阻断**，说明评分点漏提或重复；
+- 评分点未落章 → **阻断**（`--allow-unmapped` 可放行，但要在报告中说明）；
+- 评分点缺招标原文证据、企业资料缺失 → 警告，按清单补件。
+
+### 5.2 竞争优势分析（必做）
+
+```bash
+python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩阵.json --out 竞争优势
+```
+
+产出 `竞争优势.json/.md`：按资质/业绩/人员/技术/财务/服务/信誉七个维度，只从企业真实资料中提炼优势，并给出证据路径与对应评分点；资料缺失的维度进"资料缺口"，写【待补】，**不得用行业通用说法替代企业事实**。规则详见 `references/competitive-advantage.md`。
+
+## 6. 阶段④：准备数据（企业事实 + 项目决策值）
 
 **企业事实**（支持三种载体，任选其一）：
 - 单个 JSON：结构见 `examples/enterprise_facts.example.json`；
@@ -94,7 +122,7 @@ python scripts/make_form.py --template 标书写作要求模版.json --out 待�
 
 **证据铁律**（详见 `references/content-evidence-rules.md`）：只有来源明确、字段匹配、适用、可读、有效的数据才写入；失效/冲突/不可读不得当确定内容；缺失统一标 `【待补：<来源>】`；招标应给而未给的标 `【待招标文件确认】`。
 
-## 6. 阶段④：生成标书（两条路径，按输入选择）
+## 7. 阶段⑤：生成标书（两条路径，按输入选择）
 
 ### 路径 A：模版驱动（已有《标书写作要求模版.json》时，推荐）
 
@@ -103,8 +131,10 @@ python scripts/make_form.py --template 标书写作要求模版.json --out 待�
 python scripts/run_generate.py --template 标书写作要求模版.json --project 项目数据.json --out <项目目录> [--type 货物] [--destroy-input]
 ```
 
-产出：`商务标书.docx` + `技术标书.docx`（+ 逐章 md、`00_生成清单.md`、`00_数据上下文.json`）。规则：
+产出：`商务标书.docx` + `技术标书.docx`（+ 逐章 md、`00_生成清单.md`、`00_数据上下文.json`、`00_取材清单.json`）。规则：
 - **fixed_form 只填空**：verbatim 里条款、编号、落款位一字不改；
+- **企业资信回填**：`--credit` 指向企业资料目录时，只回填可映射且 status=confirmed 的稳定字段（名称/信用代码/法人/注册资本等），冲突以受治理字典为准并提示核对；本次招标动态项（报价/日期/代理人）仍由项目数据给；
+- **取材清单**：`00_取材清单.json` 逐章记录哪些槽位来自企业资信、哪些来自项目数据、哪些仍是占位，便于逐章追溯；
 - **条件章按布尔量二选一/跳过**：无委托代理人→出身份证明；true→出授权委托书；非联合体→不产出联合体协议；非代理商→不产出制造商授权书；
 - **类型感知**：工程/货物/服务的"需撰写章"框架自动注入（type_frameworks.py）；
 - **三处一致**：投标函报价=报价表报价；税率、交货期同值；落款日期统一；
@@ -127,10 +157,11 @@ python scripts/bid_suite.py generate --tender <响应格式.docx> --outdir outpu
 - 版式规范（纸张/字体/页码/装订/密封/签章） → `references/format-spec.md`；
 - 模版驱动的逐章 md 装配 docx：`python scripts/render_docx.py --out 生成结果/商务标书 --title <项目>`；输出载体取舍 → `references/载体对比.md`。
 
-## 7. 阶段⑤：质检、缺项闭环与交付
+## 8. 阶段⑥：质检、缺项闭环与交付
 
 ```bash
 python scripts/check_bid.py --template 标书写作要求模版.json --project 项目数据.json --out 生成结果/   # 模版驱动自检（0 error 才过）
+python scripts/check_bid.py --template ... --project ... --out ... --scoring 评分矩阵.json --veto 废标条款.json --report 检查报告.json  # 叠加评分覆盖与废标风险分级
 python scripts/bid_suite.py evaluate --docx 待完善投标文件.docx [--rubric 评分标准.json]              # 结构化评分
 python scripts/bid_suite.py finalize --docx 待完善投标文件.docx --pdf 渲染.pdf                        # 取得渲染 PDF 后定稿目录页码
 ```
@@ -138,7 +169,7 @@ python scripts/bid_suite.py finalize --docx 待完善投标文件.docx --pdf 渲
 **开标前自查**：按 `references/rejection-pitfalls.md` 逐条打勾——法定否决 7 类、七大高频雷区、资格/商务/技术/报价/电子标/纸质标六维清单、三级审核。
 **补件闭环**：新材料→证据核验→替换对应缺项标记→保留 G 编号历史→重跑缺项双向校验→更新目录页码；未通过核验不得仅因文件存在就销项。
 
-## 8. 硬性规则（全流程、所有种类一律适用）
+## 9. 硬性规则（全流程、所有种类一律适用）
 
 1. **招标（采购）文件优先于一切模板与惯例**：有规定就照办，冲突时以原文为准。
 2. **逐条响应、不遗漏、不自创**：章节顺序不调换、编号一一对应；★条款只能无偏离或正偏离。
@@ -149,7 +180,7 @@ python scripts/bid_suite.py finalize --docx 待完善投标文件.docx --pdf 渲
 7. **缺失信息先分清影响**：只影响内容、不影响布局的 → 留空后填（标 `【缺：…｜需：…｜补到：…】` 或 G 编号）；**影响布局/版式/结构的（封面项目名、报价、章节编号、表格行数、页码、分册）→ 属于错误，必须当场提出**，不得静默留空。
 8. **隐私保护**：用户填入的敏感信息用于回填后即销毁（`--destroy-input`），不留存。
 
-## 9. 统一脚本入口与清单
+## 10. 统一脚本入口与清单
 
 统一入口：`python scripts/bid_suite.py {generate|analyze|form|run-generate|render|verify|finalize|evaluate|check} [参数...]`
 
@@ -158,21 +189,25 @@ python scripts/bid_suite.py finalize --docx 待完善投标文件.docx --pdf 渲
 | `run_analyze.py` / `extract.py` | python-docx、openpyxl、pypdf（OCR 可选） | 一键解析招标文件 → 正文分析 + 格式结构 |
 | `analyze_body.py` / `analyze_format.py` | 同上 | 正文解析（条款/否决/参数/评分）、格式解析（章节/槽位） |
 | `check_output.py` | 纯标准库 | 写作要求模版自检（0 error 才过） |
+| `scoring_matrix.py` | 纯标准库 | 评分矩阵：评分点 → 分值 → 章节映射，校验总分与覆盖度 |
+| `advantage_report.py` | 纯标准库 | 竞争优势分析：优势维度、证据路径、资料缺口 |
 | `make_form.py` | 纯标准库 | 缺失项填写指引表单（HTML + 可选 Word） |
 | `run_generate.py` / `generate_from_template.py` | 纯标准库 | 模版驱动生成：逐章 md、商务/技术拆分、类型感知 |
 | `render_docx.py` | python-docx | 逐章 md 装配成册 docx |
-| `check_bid.py` / `type_frameworks.py` / `collect_info.py` | 纯标准库 | 一致性自检、类型框架、静态待填清单 |
+| `check_bid.py` / `type_frameworks.py` / `collect_info.py` | 纯标准库 | 一致性自检（可含评分覆盖与废标风险分级）、类型框架、静态待填清单 |
 | `generate_bid.py` / `enterprise_data.py` | python-docx、PyYAML | 原格式保真生成 + 企业事实回填 |
 | `gap_report.py` | python-docx | 三列 Word 缺项清单 + 双向校验 |
 | `evaluate_bid.py` / `finalize_navigation.py` | python-docx（后者需 PyMuPDF） | 结构化评分、目录页码定稿 |
 | `bid_suite.py` / `self_test.py` | 纯标准库（转发） | 统一命令入口、虚构样例自检 |
 
-## 10. 快速导航
+## 11. 快速导航
 
 | 要做的事 | 读哪个文件 / 跑哪个脚本 |
 | --- | --- |
 | 解析招标文件、出写作要求模版 | `scripts/run_analyze.py`；模版 schema → `references/writing-requirements-schema.md` |
 | 判断这是哪类标书、定写法与报价口径 | `references/tender-types.md` |
+| 拆评分标准、建评分矩阵 | `scripts/scoring_matrix.py`；方法 → `references/scoring-strategy.md` |
+| 找企业真实竞争优势、补资料缺口 | `scripts/advantage_report.py`；规则 → `references/competitive-advantage.md` |
 | 写具体章节、定篇幅措辞 | `references/chapter-writing.md`；骨架 → `references/chapter-templates.md` |
 | 定格式、排版、装订、盖章、密封 | `references/format-spec.md` |
 | 核验企业事实与证据 | `references/content-evidence-rules.md`；资信库结构 → `references/field-mapping.md` |
@@ -181,7 +216,7 @@ python scripts/bid_suite.py finalize --docx 待完善投标文件.docx --pdf 渲
 | 避废标、开标前自查 | `references/rejection-pitfalls.md` |
 | 输出载体（md/docx/两册拆分）约定 | `references/output-convention.md`、`references/载体对比.md` |
 
-## 11. 失败与降级
+## 12. 失败与降级
 
 | 情况 | 处理 |
 | --- | --- |
@@ -194,6 +229,6 @@ python scripts/bid_suite.py finalize --docx 待完善投标文件.docx --pdf 渲
 | 投标报价非数值 | 大写换算返回 `【待换算：…】`，人工修正 |
 | 无渲染工具 | 仍可生成 DOCX，但不得声称已完成最终视觉验收 |
 
-## 12. 交付边界
+## 13. 交付边界
 
 生成成功只表示程序校验通过（DOCX 可重开、结构保真、缺项映射闭环），**不等于实际投标合规或视觉无问题**。报价、包号、代理人、技术参数、业绩、声明适用条件、证据材料、签字盖章和最终投标决定仍由使用者负责；必要项未闭环时只能交付"待完善稿"，不得宣称最终合格。

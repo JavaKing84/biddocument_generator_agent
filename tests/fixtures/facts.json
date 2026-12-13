@@ -1,0 +1,27 @@
+{
+  "company": {
+    "name": "示例电气设备有限公司",
+    "credit_code": "91110000TEST000000",
+    "legal_rep": "张示例",
+    "legal_rep_title": "执行董事",
+    "registered_capital": "1000万元",
+    "established": "2010-01-01",
+    "address": "示例市示例区测试路1号",
+    "type": "有限责任公司",
+    "registration_authority": "示例市市场监督管理局"
+  },
+  "qualification_summary": [
+    "质量管理体系认证证书（示例，非真实资质）",
+    "环境管理体系认证证书（示例）"
+  ],
+  "projects": [
+    {"name": "示例变电站设备供货项目", "year": 2024, "amount": "100万元"},
+    {"name": "示例园区配电设备采购项目", "year": 2023, "amount": "80万元"}
+  ],
+  "personnel": [
+    {"name": "李示例", "title": "高级工程师"}
+  ],
+  "patents": [
+    {"name": "一种示例变压器温控装置", "number": "ZL000000000000"}
+  ]
+}

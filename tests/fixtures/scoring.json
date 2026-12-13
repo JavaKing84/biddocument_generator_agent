@@ -1,0 +1,55 @@
+{
+  "items": [
+    {
+      "id": "SP-001",
+      "category": "商务",
+      "content": "投标人具有质量管理体系认证证书，得2分",
+      "points": 2,
+      "condition": "提供有效证书扫描件",
+      "source_text": "投标人具有质量管理体系认证证书的得2分。",
+      "evidence": {"file": "示例招标文件.docx", "page": 12, "section": "第三章 评标办法"},
+      "enterprise_evidence": [{"file": "资质/质量管理体系证书.pdf", "note": "示例"}],
+      "completeness": "full"
+    },
+    {
+      "id": "SP-002",
+      "category": "技术",
+      "content": "技术方案对本项目设备技术参数响应完整，得10分",
+      "points": 10,
+      "condition": "逐条响应且无负偏离",
+      "source_text": "技术参数响应完整的得10分。",
+      "evidence": {"file": "示例招标文件.docx", "page": 15, "section": "第五章 技术规格"},
+      "completeness": "partial"
+    },
+    {
+      "id": "SP-003",
+      "category": "商务",
+      "content": "近三年具有同类项目供货业绩，每项得2分，最高6分",
+      "points": 6,
+      "condition": "提供合同与验收证明",
+      "source_text": "近三年同类业绩每项得2分，最高6分。",
+      "evidence": {"file": "示例招标文件.docx", "page": 13, "section": "第三章 评标办法"},
+      "completeness": "full"
+    },
+    {
+      "id": "SP-004",
+      "category": "服务",
+      "content": "售后服务方案完善、响应时间不超过4小时，得5分",
+      "points": 5,
+      "condition": "提供服务网点与响应时限承诺",
+      "source_text": "售后服务方案完善的得5分。",
+      "evidence": {"file": "示例招标文件.docx", "page": 16, "section": "第五章 技术规格"},
+      "completeness": "missing"
+    },
+    {
+      "id": "SP-005",
+      "category": "价格",
+      "content": "评标价最低者得满分40分",
+      "points": 40,
+      "condition": "按评标价公式计算",
+      "source_text": "评标价最低的投标报价得40分。",
+      "evidence": {"file": "示例招标文件.docx", "page": 14, "section": "第三章 评标办法"},
+      "completeness": "full"
+    }
+  ]
+}

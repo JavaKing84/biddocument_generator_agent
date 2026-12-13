@@ -58,7 +58,7 @@ TEXT_SUFFIXES = (
 
 def git(*args: str) -> str:
     return subprocess.run(
-        ["git", *args], check=False, capture_output=True, text=True
+        ["git", "-c", "core.quotepath=false", *args], check=False, capture_output=True, text=True
     ).stdout
 
 

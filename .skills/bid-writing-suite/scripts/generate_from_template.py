@@ -12,7 +12,8 @@
   1) 载入模版与项目数据，构建数据上下文（槽位 -> 值）；
   2) 按 §0.5 装配流水线逐章渲染：fixed_form 章只填空（逐字 verbatim），
      条件章按项目数据跳过，narrative 章按 outline 生成骨架；
-  3) 写逐章 .md、00_数据上下文.json、00_生成清单.md。
+  3) 写逐章 .md、00_数据上下文.json、00_生成清单.md、00_取材清单.json，
+     取材清单记录每章用了哪些企业资信、哪些仍是占位，便于逐章追溯。
 """
 from __future__ import annotations
 
@@ -252,6 +253,38 @@ def post_process(ch_id: str, text: str, project: dict) -> str:
     return text
 
 
+def iter_template_slots(template: dict) -> list[str]:
+    """列出模版中出现过的全部槽位名（去重，保持出现顺序）。"""
+    seen: list[str] = []
+    for ch in template.get("chapters", []):
+        texts = [ch.get("verbatim") or ""]
+        texts += [str(x) for x in (ch.get("outline") or [])]
+        for f in ch.get("fields") or []:
+            if isinstance(f, dict) and f.get("key"):
+                seen.append(str(f["key"]))
+        for text in texts:
+            seen.extend(re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", text))
+    out = []
+    for s in seen:
+        if s not in out:
+            out.append(s)
+    return out
+
+
+def chapter_slots(ch: dict) -> list[str]:
+    slots: list[str] = []
+    if ch.get("verbatim"):
+        slots.extend(re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", ch["verbatim"]))
+    for f in ch.get("fields") or []:
+        if isinstance(f, dict) and f.get("key"):
+            slots.append(str(f["key"]))
+    out = []
+    for s in slots:
+        if s not in out:
+            out.append(s)
+    return out
+
+
 def build_context(template: dict, project: dict) -> dict:
     ctx: dict = {}
     proj = template.get("project", {})
@@ -314,6 +347,30 @@ def main() -> None:
 
     context = build_context(tpl, project)
 
+    # 企业资信回填：只回填可映射且有确定值的字段（enterprise_data 的治理规则）
+    credit_data = None
+    credit_slots: set[str] = set()
+    if args.credit:
+        try:
+            import enterprise_data as ed
+            credit_data = ed.load(args.credit)
+            if credit_data.get("conflicts"):
+                print(f"[warn] 企业资信存在 {len(credit_data['conflicts'])} 处冲突，以受治理字典为准，请人工核对")
+            for slot in iter_template_slots(tpl):
+                if slot in context:
+                    continue
+                _, field = ed.value_for_label(slot)
+                if not field:
+                    continue
+                value = ed.lookup(credit_data, field)
+                if value not in (None, ""):
+                    context[slot] = str(value)
+                    credit_slots.add(slot)
+            if credit_data.get("source_files"):
+                print(f"[info] 企业资信来源：{', '.join(Path(p).name for p in credit_data['source_files'])}")
+        except Exception as exc:  # 资信缺失不应阻断生成
+            print(f"[warn] 企业资信加载失败，credit 槽位保持占位：{exc}")
+
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -338,6 +395,7 @@ def main() -> None:
 
     # 组装成文件：按 商务标书 / 技术标书 分组，动态命名
     produced_files: dict[str, str] = {}
+    source_trace: list[dict] = []
     order = 0
     for cid in [c["id"] for c in chapters]:
         if cid in skip_set:
@@ -370,6 +428,23 @@ def main() -> None:
         produced_files[cid] = rel
         produced.append(cid)
 
+        # 取材清单：逐槽位记录来自企业资信 / 项目数据 / 仍是占位
+        slots = chapter_slots(ch)
+        from_credit = [s for s in slots if s in credit_slots]
+        placeholders = [s for s in slots if "【待" in str(context.get(s, "")) or s not in context]
+        from_project = [s for s in slots if s not in from_credit and s not in placeholders]
+        source_trace.append({
+            "chapter": cid,
+            "title": ch.get("title", ""),
+            "file": rel,
+            "chapter_type": ch.get("type", ""),
+            "slots_total": len(slots),
+            "from_credit": from_credit,
+            "from_project_or_derived": from_project,
+            "placeholders": placeholders,
+            "template_checks": ch.get("checks", []),
+        })
+
         # 残留槽位与待补收集
         for m in re.finditer(r"\{\{\s*([^{}]+?)\s*\}\}", text):
             residual.append(m.group(1))
@@ -378,6 +453,14 @@ def main() -> None:
 
     (out_dir / "00_数据上下文.json").write_text(
         json.dumps(context, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (out_dir / "00_取材清单.json").write_text(
+        json.dumps({
+            "credit_source_files": (credit_data or {}).get("source_files", []),
+            "credit_conflicts": (credit_data or {}).get("conflicts", []),
+            "chapters": source_trace,
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
 
     manifest_lines = [
