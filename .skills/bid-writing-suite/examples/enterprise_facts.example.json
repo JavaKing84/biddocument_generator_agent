@@ -1,0 +1,16 @@
+{
+  "company": {
+    "name": "示例科技有限公司",
+    "credit_code": "91110000TEST000000",
+    "legal_rep": "张三",
+    "legal_rep_title": "执行董事",
+    "registered_capital": "1000万元",
+    "established": "2010-01-01",
+    "address": "示例市示例区测试路1号",
+    "type": "有限责任公司",
+    "registration_authority": "示例市市场监督管理局"
+  },
+  "qualification_summary": [
+    "示例质量管理体系证书（仅用于软件自检，不是真实资质）"
+  ]
+}
