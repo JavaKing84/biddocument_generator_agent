@@ -21,7 +21,9 @@
 ## 三、提炼方法（`scripts/advantage_report.py`）
 
 ```bash
-python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩阵.json --out 竞争优势
+# 先建资料索引（只读文件名，不复制内容），让脚本知道目录里有什么
+python scripts/enterprise_index.py --dir 企业资料目录 --out 企业资料索引.json
+python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩阵.json --profile 企业资料索引.json --out 竞争优势
 ```
 
 脚本做四件事：
@@ -30,6 +32,8 @@ python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩
 2. 每条优势生成一句可核验的表述 + 证据路径（`文件 → 字段`）；
 3. 与评分矩阵匹配，标出这条优势能支撑哪几个评分点；
 4. 评分点有、企业资料没有的维度，写入"资料缺口"，给补件动作。
+
+索引只记录相对路径/文件名/分类/大小/时间；同名文件会作为冲突列出，交给人工裁决。
 
 ## 四、写作规则
 

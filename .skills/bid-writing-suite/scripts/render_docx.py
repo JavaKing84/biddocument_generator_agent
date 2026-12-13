@@ -17,9 +17,52 @@ from pathlib import Path
 
 try:
     from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
     from docx.shared import Pt
 except ImportError:
     sys.exit("缺少依赖：pip install python-docx")
+
+
+def _add_field(paragraph, instr: str, placeholder: str = "") -> None:
+    """在段落里插入一个 Word 域（TOC / PAGE 等）。"""
+    run = paragraph.add_run()
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    instr_el = OxmlElement("w:instrText")
+    instr_el.set(qn("xml:space"), "preserve")
+    instr_el.text = instr
+    sep = OxmlElement("w:fldChar")
+    sep.set(qn("w:fldCharType"), "separate")
+    run._r.append(begin)
+    run._r.append(instr_el)
+    run._r.append(sep)
+    if placeholder:
+        paragraph.add_run(placeholder)
+    end_run = paragraph.add_run()
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    end_run._r.append(end)
+
+
+def add_toc(doc, levels: str = "1-3") -> None:
+    """插入目录域（打开 Word 后按 F9 或允许更新域即可生成页码）。"""
+    doc.add_heading("目录", level=1)
+    p = doc.add_paragraph()
+    _add_field(p, f'TOC \\o "{levels}" \\h \\z \\u', "（目录：在 Word 中右键→更新域）")
+    doc.add_page_break()
+
+
+def setup_header_footer(doc, header_text: str) -> None:
+    """页眉写文档名，页脚居中写页码域。"""
+    for section in doc.sections:
+        hp = section.header.paragraphs[0] if section.header.paragraphs else section.header.add_paragraph()
+        hp.text = header_text
+        hp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        fp = section.footer.paragraphs[0] if section.footer.paragraphs else section.footer.add_paragraph()
+        fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        _add_field(fp, " PAGE ", "1")
 
 
 def _is_table_row(line: str) -> bool:
@@ -104,6 +147,8 @@ def main() -> None:
     # 默认字体：宋体（中文）+ 标题不加粗过度的默认样式即可
     title = args.title or out.name
     doc.add_heading(title, level=0)
+    setup_header_footer(doc, title)
+    add_toc(doc)
 
     for f in md_files:
         lines = f.read_text(encoding="utf-8").splitlines()
@@ -112,7 +157,20 @@ def main() -> None:
 
     dst = Path(args.output) if args.output else out.parent / f"{title}.docx"
     doc.save(str(dst))
-    print(f"written: {dst}（{len(md_files)} 章）")
+
+    # 生成后回读校验：能重开、章节标题与表格数量与源 md 一致
+    verify = Document(str(dst))
+    headings = sum(1 for p in verify.paragraphs if p.style.name.startswith("Heading"))
+    tables = len(verify.tables)
+    src_tables = 0
+    for f in md_files:
+        src_tables += sum(1 for line in f.read_text(encoding="utf-8").splitlines()
+                          if line.strip() == "[表格开始]")
+    if headings == 0:
+        sys.exit(f"校验失败：{dst} 回读后没有任何标题，文件可能损坏")
+    if src_tables and tables < src_tables:
+        sys.exit(f"校验失败：{dst} 表格 {tables} 个，少于源文件 {src_tables} 个")
+    print(f"written: {dst}（{len(md_files)} 章，回读：标题 {headings} 段 / 表格 {tables} 个）")
 
 
 if __name__ == "__main__":

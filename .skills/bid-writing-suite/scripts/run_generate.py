@@ -30,6 +30,7 @@ def main() -> None:
     ap.add_argument("--project", required=True, help="已填数据.json")
     ap.add_argument("--out", required=True, help="项目目录（生成结果写入 <out>/生成结果）")
     ap.add_argument("--type", help="工程/货物/服务")
+    ap.add_argument("--plan", help="章节任务卡.json（chapter_plan.py 产出，可选）")
     ap.add_argument("--destroy-input", action="store_true", help="生成后销毁已填数据.json（隐私）")
     args = ap.parse_args()
 
@@ -41,6 +42,8 @@ def main() -> None:
            "--template", args.template, "--project", args.project, "--out", str(gen_dir)]
     if args.type:
         cmd += ["--type", args.type]
+    if args.plan:
+        cmd += ["--plan", args.plan]
     if args.destroy_input:
         cmd += ["--destroy-input"]
     subprocess.run(cmd, check=True)

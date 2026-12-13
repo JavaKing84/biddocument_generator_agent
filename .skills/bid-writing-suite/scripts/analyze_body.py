@@ -59,24 +59,27 @@ def all_tables(payloads: list[dict]):
 
 
 def all_text(payloads: list[dict]):
-    """把所有段落/单元格文本拼成一段，带来源。"""
+    """把所有段落/单元格文本拼成 (来源文件, 文本, 页码) 三元组。
+
+    页码只在 PDF 解析结果里存在（extract.py 的 pages[].i）；docx/xlsx 无页概念，置 None。
+    """
     parts = []
     for pl in payloads:
         src = pl.get("file", "")
         if pl.get("kind") == "docx":
             for b in pl.get("blocks", []):
                 if b["kind"] == "p":
-                    parts.append((src, b["text"]))
+                    parts.append((src, b["text"], None))
                 elif b["kind"] == "tbl":
                     for r in b["rows"]:
-                        parts.append((src, " ".join(r)))
+                        parts.append((src, " ".join(r), None))
         elif pl.get("kind") == "xlsx":
             for s in pl.get("sheets", []):
                 for r in s["rows"]:
-                    parts.append((src, " ".join(r)))
+                    parts.append((src, " ".join(r), s.get("name")))
         elif pl.get("kind", "").startswith("pdf"):
             for p in pl.get("pages", []):
-                parts.append((src, p["text"]))
+                parts.append((src, p["text"], p.get("i")))
     return parts
 
 
@@ -108,16 +111,25 @@ def find_forward_schedule(tables):
 
 
 def find_veto(payloads):
-    """抽取否决类句子。"""
-    hits = []
-    for src, txt in all_text(payloads):
+    """抽取否决类句子，返回 (句子列表, 证据列表)。
+
+    证据保留来源文件与页码，供评分矩阵/veto 清单回溯原文。
+    """
+    hits: list[str] = []
+    evidence: list[dict] = []
+    for src, txt, page in all_text(payloads):
         if not txt.strip():
             continue
         for m in VETO_PAT.finditer(txt):
             s = m.group(1).strip()
             if len(s) > 6 and s not in hits:
                 hits.append(s)
-    return hits[:60]
+                evidence.append({"text": s, "file": src, "page": page})
+            if len(hits) >= 60:
+                break
+        if len(hits) >= 60:
+            break
+    return hits[:60], evidence[:60]
 
 
 def find_param_tables(tables):
@@ -167,7 +179,7 @@ TYPE_SIGNALS = {
 
 def judge_type(payloads) -> dict:
     """判断采购类型：工程 / 货物 / 服务（默认货物）。"""
-    text = " ".join(t for _, t in all_text(payloads))
+    text = " ".join(item[1] for item in all_text(payloads))
     scores = {t: sum(text.count(k) for k in kws) for t, kws in TYPE_SIGNALS.items()}
     best = max(scores, key=scores.get)
     if scores[best] == 0:
@@ -185,14 +197,14 @@ def main() -> None:
     tables = all_tables(payloads)
 
     facts = find_forward_schedule(tables)
-    veto = find_veto(payloads)
+    veto, veto_evidence = find_veto(payloads)
     params = find_param_tables(tables)
     scores = find_score_tables(tables)
     ptype = judge_type(payloads)
 
     # 项目信息：从第一段找 项目名称/编号
     project = {}
-    for src, txt in all_text(payloads):
+    for src, txt, page in all_text(payloads):
         if "项目名称" in txt or "采购编号" in txt or "项目编号" in txt:
             project.setdefault("线索", txt.strip()[:200])
             if len(project) >= 3:
@@ -203,6 +215,7 @@ def main() -> None:
         "项目类型": ptype,
         "关键条款": facts,
         "否决条款": veto,
+        "否决条款证据": veto_evidence,
         "技术参数": params,
         "评分相关表": scores,
     }

@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from generate_from_template import post_process  # 复用生成侧的二选一等章级规则
+from generate_from_template import post_process, should_skip  # 复用生成侧章级规则与条件章判定
 
 errors: list[str] = []
 warns: list[str] = []
@@ -73,17 +73,9 @@ def main() -> None:
             err(f"{f.name}: 残留槽位 {{ {m.group(1)} }}")
 
     # 2) 必交/条件章（与 generate_bid.py 的跳过逻辑保持一致）
-    has_agent = truthy(project.get("是否委托代理人"))
-    has_jv = truthy(project.get("是否联合体投标"))
-    has_agency = truthy(project.get("是否代理商投标"))
     skip_ids: set[str] = set()
-    skip_ids.add("ch02b" if not has_agent else "ch02a")
-    if not has_jv:
-        skip_ids.add("ch03")
-    if not has_agency:
-        skip_ids.add("ch07f")
     for ch in chapters:
-        if ch.get("required") is False:
+        if should_skip(ch, project):
             skip_ids.add(ch["id"])
         if ch.get("condition_key"):
             want = ch.get("condition_value", True)
@@ -118,13 +110,35 @@ def main() -> None:
             if frag not in text:
                 err(f"{fname}: 固定原文片段被改写/缺失：{frag[:20]}…")
 
-    # 4) 金额/税率/交货期 一致性（尽力而为，仅 warn）
+    # 4) 关键数值跨章一致性（确定性正则，仅提示人工复核）
     amount_pat = re.compile(r"报价[^\d]{0,4}([\d,]+(?:\.\d+)?)")
     amounts = set()
     for f in out.rglob("*.md"):
         amounts.update(amount_pat.findall(f.read_text(encoding="utf-8")))
+    consistency = []
     if len(amounts) > 1:
-        warn(f"发现多个报价数值 {sorted(amounts)}，请人工确认三处金额一致")
+        consistency.append({"field": "投标报价", "values": sorted(amounts),
+                            "note": "多处报价不一致，确认投标函/开标一览表/报价表同值"})
+
+    tax_pat = re.compile(r"税率[^\d]{0,4}(\d+(?:\.\d+)?)\s*%")
+    delivery_pat = re.compile(r"(?:交货期|工期|交付时间|服务期)[^\d]{0,8}(\d+)\s*(天|日|个月|月|年)")
+    date_pat = re.compile(r"(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日")
+    tax_vals, delivery_vals, date_vals = set(), set(), set()
+    for f in out.rglob("*.md"):
+        text = f.read_text(encoding="utf-8")
+        tax_vals.update(tax_pat.findall(text))
+        delivery_vals.update(f"{n}{u}" for n, u in delivery_pat.findall(text))
+        date_vals.update(f"{y}-{m}-{d}" for y, m, d in date_pat.findall(text))
+
+    def _check(field: str, values: set, note: str):
+        if len(values) > 1:
+            consistency.append({"field": field, "values": sorted(values), "note": note})
+
+    _check("税率", tax_vals, "多处税率不一致，确认报价表与投标函同值")
+    _check("工期/交货期", delivery_vals, "多处工期不一致，确认技术标与商务标同值")
+    _check("签署日期", date_vals, "多处日期不一致，确认落款日期统一")
+    for c in consistency:
+        warn(f"{c['field']}存在多个取值 {c['values']}：{c['note']}")
 
     pend = sorted(set(re.findall(r"【待补：[^】]+】|【待招标文件确认】|【待定】", "".join(f.read_text(encoding="utf-8") for f in out.rglob("*.md")))))
     all_text = "".join(f.read_text(encoding="utf-8") for f in out.rglob("*.md"))
@@ -136,8 +150,15 @@ def main() -> None:
         unmapped = [i["id"] for i in items if not i.get("chapter")]
         missing = [i["id"] for i in items if i.get("completeness") == "missing"]
         unknown = [i["id"] for i in items if i.get("completeness") in (None, "unknown")]
+        # 评分点映射的章节必须真的产出（否则"覆盖"只是纸面覆盖）
+        missing_chapters = sorted({
+            i["chapter"] for i in items
+            if i.get("chapter") and i["chapter"] not in produced_map
+        })
         if unmapped:
             err(f"评分点未落章：{', '.join(unmapped[:10])}")
+        if missing_chapters:
+            err(f"评分点映射章节未产出：{', '.join(missing_chapters[:10])}")
         if missing:
             warn(f"评分点企业资料缺失：{', '.join(missing[:10])}")
         if unknown:
@@ -147,6 +168,7 @@ def main() -> None:
             "unmapped": unmapped,
             "missing": missing,
             "unknown": unknown,
+            "missing_chapters": missing_chapters,
             "coverage": scoring.get("summary", {}).get("coverage"),
             "sum_points": scoring.get("summary", {}).get("sum_points"),
         }
@@ -186,9 +208,6 @@ def main() -> None:
             "items": checked,
         }
 
-    if len(amounts) > 1:
-        warn(f"发现多个报价数值 {sorted(amounts)}，请人工确认三处金额一致")
-
     if pend:
         print("待补/待确认项：")
         for p in pend:
@@ -209,6 +228,7 @@ def main() -> None:
             "errors": errors,
             "warnings": warns,
             "pending": pend,
+            "consistency": consistency,
             "scoring": scoring_result,
             "veto": veto_result,
         }

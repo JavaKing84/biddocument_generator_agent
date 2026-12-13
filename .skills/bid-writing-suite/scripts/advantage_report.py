@@ -104,8 +104,29 @@ def match_scoring(dim: str, scoring_items: list[dict]) -> list[dict]:
     return hits
 
 
-def build(facts: dict, scoring_items: list[dict]) -> dict:
+def load_profile(path: str) -> list[dict]:
+    """读取企业资料索引（enterprise_index.py 产出），把文件条目转成优势证据。"""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    files = data.get("files", []) if isinstance(data, dict) else []
+    out = []
+    for f in files:
+        if not isinstance(f, dict) or not f.get("path"):
+            continue
+        out.append({"path": f"files[{f.get('category', '未分类')}]", "value": f.get("title") or Path(f["path"]).name})
+    return out
+
+
+def build(facts: dict, scoring_items: list[dict], profile: list[tuple[str, str]] | None = None) -> dict:
     dim_values = find_dimension_values(facts)
+    if profile:
+        # 文件索引按 category 归入维度（category 名与 DIMENSIONS 的键对齐）
+        for path, value in profile:
+            cat = path.split("[")[1].split("]")[0] if "[" in path else ""
+            if cat in dim_values and value not in [v for _, v in dim_values[cat]]:
+                dim_values[cat].append((path, value))
     advantages, gaps = [], []
     idx = 0
     for dim, values in dim_values.items():
@@ -141,8 +162,19 @@ def build(facts: dict, scoring_items: list[dict]) -> dict:
     }
 
 
+DIM_PHRASE = {
+    "资质": "已取得并保持有效的资质与认证",
+    "业绩": "具备可核验的同类项目业绩",
+    "人员": "配备可核验的专职人员与执业资格",
+    "技术": "拥有可核验的技术积累（专利/检测/研发）",
+    "财务": "具备可核验的财务与信用实力",
+    "服务": "具备可落地的服务与售后保障",
+    "信誉": "拥有可核验的信誉与荣誉记录",
+}
+
+
 def template_statement(dim: str, values: list[tuple[str, str]]) -> str:
-    """只用值的"名称类"字段成句，避免把年份、金额拼成病句。"""
+    """用值的"名称类"字段成句，并显式给出条数与"可核对"指向，避免空泛形容。"""
     names = []
     for path, value in values:
         tail = path.split(".")[-1].split("[")[0].lower()
@@ -151,7 +183,9 @@ def template_statement(dim: str, values: list[tuple[str, str]]) -> str:
     if not names:
         names = [v for _, v in values[:2]]
     sample = "、".join(names[:4])
-    return f"我公司在{dim}方面具备可核验的积累：{sample}（详见随附证明材料）。"
+    more = f"等 {len(names)} 项" if len(names) > 4 else ""
+    return (f"我公司{DIM_PHRASE.get(dim, f'在{dim}方面')}：{sample}{more}。"
+            f"以上信息均可通过随附证明材料逐项核对。")
 
 
 def render_md(report: dict) -> str:
@@ -204,6 +238,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="企业竞争优势分析")
     ap.add_argument("--facts", required=True, help="企业事实 JSON 或企业数据目录")
     ap.add_argument("--scoring", help="评分矩阵 JSON（可选）")
+    ap.add_argument("--profile", help="企业资料索引 JSON（enterprise_index.py 产出，可选）")
     ap.add_argument("--out", required=True, help="输出前缀")
     args = ap.parse_args()
 
@@ -216,7 +251,8 @@ def main() -> int:
         elif isinstance(data, list):
             scoring_items = data
 
-    report = build(facts, scoring_items)
+    profile = load_profile(args.profile) if args.profile else None
+    report = build(facts, scoring_items, profile)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -198,12 +198,41 @@ def fmt_amount(v) -> str:
     return str(v)
 
 
-def render_narrative(ch: dict) -> str:
-    """narrative 章（八/九/十）：按 outline 生成应答骨架（占位正文）。"""
+def render_narrative(ch: dict, plan_ch: dict | None = None) -> str:
+    """narrative 章：按评分点（有任务卡时）或 outline 生成应答骨架。
+
+    有章节任务卡时，每个评分点占一个小节，标题贴评分点措辞，正文留【待补】，
+    这样"评分点 → 章节段落"的对应关系在生成物里可见，而不是只存在于报告里。
+    """
     lines: list[str] = []
-    title = f"{ch['no']}、{ch['title']}" if ch["no"] else ch["title"]
-    lines.append(f"# {title}\n")
     lines.append("> [推断] 本框架以招标文件技术规格书为准；未获得技术规格书时为应答骨架，正文待补。\n")
+    items = (plan_ch or {}).get("scoring_items") or []
+    if items:
+        lines.append(f"> 本章对应 {len(items)} 个评分点，合计 "
+                     f"{(plan_ch or {}).get('total_points', 0)} 分；按评分点分节响应。\n")
+        for i in items:
+            head = str(i.get("content") or i.get("id") or "").strip()[:40] or "评分点"
+            lines.append(f"## {head}\n")
+            meta = [f"评分点 {i.get('id')}"]
+            if i.get("points") is not None:
+                meta.append(f"{i['points']} 分")
+            lines.append("> " + "｜".join(meta) + "\n")
+            if i.get("condition"):
+                lines.append(f"**得分条件**：{i['condition']}\n")
+            if i.get("strategy"):
+                lines.append(f"**响应策略**：{i['strategy']}\n")
+            ev = i.get("evidence") or {}
+            if ev:
+                lines.append(f"**招标依据**：{ev.get('file', '')}"
+                             + (f" 第 {ev.get('page')} 页" if ev.get("page") else "") + "\n")
+            ents = i.get("enterprise_evidence") or []
+            if ents:
+                lines.append("**企业证明**：" + "；".join(
+                    f"{e.get('file', '')}（{e.get('note', '')}）" for e in ents) + "\n")
+            else:
+                lines.append("**企业证明**：【待补：该评分点的证明材料】\n")
+            lines.append("【待补：正文（依据招标文件技术规格书 + 对应资信库）】\n")
+        return "\n".join(lines)
     for i, item in enumerate(ch.get("outline", []), 1):
         lines.append(f"## {item}\n")
         lines.append("【待补：正文（依据招标文件技术规格书 + 对应资信库）】\n")
@@ -218,8 +247,6 @@ def render_narrative(ch: dict) -> str:
 def render_attachment(ch: dict, context: dict, resolve) -> str:
     """attachment 章（七二/七五 等）：附件清单 + 原文注（verbatim）。"""
     lines: list[str] = []
-    title = f"{ch['no']}、{ch['title']}" if ch["no"] else ch["title"]
-    lines.append(f"# {title}\n")
     if ch.get("attachments"):
         lines.append("**附件清单**\n")
         for a in ch["attachments"]:
@@ -285,6 +312,28 @@ def chapter_slots(ch: dict) -> list[str]:
     return out
 
 
+def should_skip(ch: dict, project: dict) -> bool:
+    """按章节标题判断条件章是否跳过（不再依赖硬编码 ch02a/ch03/ch07f）。
+
+    标题命中不到的章节一律不跳过，避免"模版换了 id 就把正文章节误删"。
+    """
+    def truthy(v) -> bool:
+        return v in (True, "true", "是", "1", 1, "yes")
+
+    title = str(ch.get("title") or "")
+    if ch.get("required") is False:
+        return True
+    if "联合体" in title:
+        return not truthy(project.get("是否联合体投标"))
+    if "授权委托书" in title:
+        return not truthy(project.get("是否委托代理人"))
+    if "法定代表人身份证明" in title:
+        return truthy(project.get("是否委托代理人"))
+    if "制造商授权" in title or "代理商" in title:
+        return not truthy(project.get("是否代理商投标"))
+    return False
+
+
 def build_context(template: dict, project: dict) -> dict:
     ctx: dict = {}
     proj = template.get("project", {})
@@ -328,6 +377,7 @@ def main() -> None:
     ap.add_argument("--template", required=True, help="标书写作要求模版.json")
     ap.add_argument("--project", required=True, help="项目数据.json / 已填数据.json")
     ap.add_argument("--credit", help="企业资信目录（可选）")
+    ap.add_argument("--plan", help="章节任务卡.json（chapter_plan.py 产出，可选；提供后按评分点分节生成）")
     ap.add_argument("--out", required=True, help="输出目录")
     ap.add_argument("--type", help="采购类型：工程/货物/服务（缺省从模版读取）")
     ap.add_argument("--destroy-input", action="store_true", help="生成后销毁项目数据文件（隐私）")
@@ -335,6 +385,18 @@ def main() -> None:
 
     tpl = json.loads(Path(args.template).read_text(encoding="utf-8"))
     project = json.loads(Path(args.project).read_text(encoding="utf-8"))
+
+    # 章节任务卡：评分点 → 章节（可选输入，生成阶段真正消费评分矩阵）
+    plan_chapters: dict[str, dict] = {}
+    plan_data = None
+    if args.plan:
+        try:
+            plan_data = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+            plan_chapters = {c["id"]: c for c in plan_data.get("chapters", []) if c.get("id")}
+            print(f"[info] 章节任务卡：{len(plan_chapters)} 章，"
+                  f"{sum(1 for c in plan_chapters.values() if c.get('scoring_items'))} 章含评分点")
+        except Exception as exc:
+            print(f"[warn] 章节任务卡加载失败，按模版 outline 生成：{exc}")
 
     # 类型感知：缺省从模版 project.类型 / 项目类型 读取
     ptype = args.type or (tpl.get("project", {}).get("类型") or (tpl.get("项目类型") or {}).get("类型"))
@@ -378,17 +440,11 @@ def main() -> None:
     skipped: list[str] = []
     residual: list[str] = []
 
-    # 条件章跳过判定
-    has_agent = project.get("是否委托代理人") in (True, "true", "是", "1", 1)
-    has_jv = project.get("是否联合体投标") in (True, "true", "是", "1", 1)
-    has_agency = project.get("是否代理商投标") in (True, "true", "是", "1", 1)
-
+    # 条件章跳过判定（按标题语义，见 should_skip）
     skip_set: set[str] = set()
-    skip_set.add("ch02b" if not has_agent else "ch02a")
-    if not has_jv:
-        skip_set.add("ch03")
-    if not has_agency:
-        skip_set.add("ch07f")
+    for c in tpl.get("chapters", []):
+        if should_skip(c, project):
+            skip_set.add(c["id"])
 
     chapters = tpl.get("chapters", [])
     by_id = {c["id"]: c for c in chapters}
@@ -403,8 +459,9 @@ def main() -> None:
             continue
         ch = by_id[cid]
         ctype = ch.get("type")
+        plan_ch = plan_chapters.get(cid)
         if ctype == "narrative":
-            text = render_narrative(ch)
+            text = render_narrative(ch, plan_ch)
         elif ctype == "attachment" and not ch.get("verbatim"):
             text = render_attachment(ch, context, lambda s: resolve_slot(s, context))
         else:
@@ -443,6 +500,8 @@ def main() -> None:
             "from_project_or_derived": from_project,
             "placeholders": placeholders,
             "template_checks": ch.get("checks", []),
+            "scoring_items": [i.get("id") for i in (plan_ch or {}).get("scoring_items", [])],
+            "scoring_points": (plan_ch or {}).get("total_points", 0),
         })
 
         # 残留槽位与待补收集
@@ -462,6 +521,10 @@ def main() -> None:
         }, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    if plan_data is not None:
+        (out_dir / "00_章节任务卡.json").write_text(
+            json.dumps(plan_data, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
 
     manifest_lines = [
         "# 生成清单",
