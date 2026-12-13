@@ -69,3 +69,6 @@ tests/_output/
 tests/artifacts/
 /临时/
 /tmp/
+
+# 评估报告为可再生产物
+tests/evals/report/

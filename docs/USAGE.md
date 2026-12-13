@@ -64,24 +64,38 @@ python $S/run_analyze.py --dir 招标文件/ --out 分析/
 python $S/scoring_matrix.py --analysis 分析/正文分析.json \
   --template 分析/标书写作要求模版.json --out 分析/评分矩阵
 
+# 2.5) 企业资料索引（只读文件名，不复制内容）
+python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json
+
 # 3) 竞争优势分析
-python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵.json --out 分析/竞争优势
+python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵.json \
+  --profile 分析/企业资料索引.json --out 分析/竞争优势
+
+# 3.5) 章节任务卡（评分点 → 章节，生成阶段必须消费）
+python $S/chapter_plan.py --scoring 分析/评分矩阵.json \
+  --template 分析/标书写作要求模版.json --advantage 分析/竞争优势.json --out 分析/章节任务卡
 
 # 4) 缺失项填写指引
 python $S/make_form.py --template 分析/标书写作要求模版.json --out 待填清单.html
 
 # 5) 生成（路径 A：模版驱动）
 python $S/run_generate.py --template 分析/标书写作要求模版.json \
-  --project 项目数据.json --credit 企业资料/ --out 生成结果/
+  --project 项目数据.json --credit 企业资料/ --plan 分析/章节任务卡.json --out 生成结果/
 
 # 5') 生成（路径 B：原格式保真）
 python $S/bid_suite.py generate --tender 响应格式.docx --outdir 生成结果/ \
   --enterprise-data 企业资料/enterprise_facts.json
 
+# 5.5) 否决条款桥接（正文分析 → veto.json，人工复核后使用）
+python $S/veto_from_analysis.py --analysis 分析/正文分析.json --out 分析/veto.json
+
 # 6) 质检
 python $S/check_bid.py --template 分析/标书写作要求模版.json --project 项目数据.json \
-  --out 生成结果/ --scoring 分析/评分矩阵.json --veto 废标条款.json \
+  --out 生成结果/ --scoring 分析/评分矩阵.json --veto 分析/veto.json \
   --report 生成结果/检查报告.json
+
+# 7) DOCX 回读校验（最终文件，不是中间 md）
+python $S/verify_docx.py --docx 生成结果/商务标书.docx --report 生成结果/校验.json
 ```
 
 ## 五、输出文件说明
@@ -92,7 +106,9 @@ python $S/check_bid.py --template 分析/标书写作要求模版.json --project
 | `标书写作要求模版.json/.md` | 逐章写作要求、槽位字典、校验点、待确认项 |
 | `评分矩阵.json/.md` | 评分点、分值、章节映射、覆盖率、校验问题 |
 | `竞争优势.json/.md` | 优势维度、证据路径、对应评分点、资料缺口 |
-| `00_取材清单.json` | 逐章记录资信来源、项目数据、占位 |
+| `章节任务卡.json/.md` | 逐章评分点、分值、得分条件、招标原文证据、优势与缺口 |
+| `企业资料索引.json` | 只读的文件名/分类/大小/同名冲突（不含正文） |
+| `00_取材清单.json` | 逐章记录资信来源、项目数据、占位、承载的评分点 |
 | `00_生成清单.md` | 产出章节、跳过章节、待补/残留槽位 |
 | `商务标书.docx` / `技术标书.docx` | 两册独立成册、各自编目 |
 | `检查报告.json` | 错误、警告、待补、评分覆盖、废标风险等级 |

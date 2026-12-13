@@ -91,16 +91,21 @@ data_workspace/
 S=.skills/bid-writing-suite/scripts
 python $S/run_analyze.py --dir 招标文件/ --out 分析/
 python $S/scoring_matrix.py --analysis 分析/正文分析.json --template 分析/标书写作要求模版.json --out 分析/评分矩阵
-python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵.json --out 分析/竞争优势
-python $S/run_generate.py --template 分析/标书写作要求模版.json --project 项目数据.json --credit 企业资料/ --out 生成结果/
+python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json
+python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵.json --profile 分析/企业资料索引.json --out 分析/竞争优势
+python $S/chapter_plan.py --scoring 分析/评分矩阵.json --template 分析/标书写作要求模版.json --advantage 分析/竞争优势.json --out 分析/章节任务卡
+python $S/run_generate.py --template 分析/标书写作要求模版.json --project 项目数据.json --credit 企业资料/ --plan 分析/章节任务卡.json --out 生成结果/
+python $S/veto_from_analysis.py --analysis 分析/正文分析.json --out 分析/veto.json
 python $S/check_bid.py --template 分析/标书写作要求模版.json --project 项目数据.json --out 生成结果/ \
-  --scoring 分析/评分矩阵.json --veto 分析/废标条款.json --report 生成结果/检查报告.json
+  --scoring 分析/评分矩阵.json --veto 分析/veto.json --report 生成结果/检查报告.json
+python $S/verify_docx.py --docx 生成结果/商务标书.docx --report 生成结果/校验.json
 ```
 
 ## 测试
 
 ```bash
-python tests/run_tests.py
+python tests/run_tests.py        # 单元 + 端到端，共 17 个用例
+python tests/evals/run_evals.py  # 10 个业务评估场景，输出量化通过率
 ```
 
 全部使用合成数据；缺少可选依赖（如 pypdf）的用例会明确 skip，不伪造通过。

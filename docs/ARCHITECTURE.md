@@ -24,24 +24,27 @@ biddocument/
                                       │
                               analyze_body / analyze_format
                                       ▼
-                  正文分析(条款/否决/参数/评分) + 标书写作要求模版
+                  正文分析(条款/否决/参数/评分，含页码证据) + 标书写作要求模版
                                       │
                      scoring_matrix ──┴──► 评分矩阵(评分点→分值→章节)
                                       │
                      advantage_report ─────► 竞争优势(证据/缺口)
+                          ▲ enterprise_index ─┘（只读资料索引）
+                                      │
+                     chapter_plan ─────────► 章节任务卡(逐章评分点/证据/缺口)
                                       │
         企业资料(enterprise_credit_data) ─enterprise_data──► 可信字段
                                       ▼
-                     generate_from_template（模版驱动）
+                     generate_from_template（模版驱动，--plan 消费任务卡）
                         或 generate_bid（原格式保真）
                                       ▼
-                逐章 md + 00_取材清单.json + 00_生成清单.md
+                逐章 md（按评分点分节）+ 00_取材清单.json + 00_生成清单.md
                                       ▼
-                     render_docx ──► 商务标书.docx / 技术标书.docx
+                     render_docx（目录域/页眉/页码 + 保存后回读）──► 商务标书.docx / 技术标书.docx
                                       ▼
-                     check_bid（+评分覆盖+废标分级）/ check_output / evaluate_bid
+                     check_bid（评分覆盖/废标分级/跨章一致性）/ verify_docx / evaluate_bid
                                       ▼
-                            检查报告 + 缺项清单 + 交付稿
+                            检查报告 + 校验报告 + 缺项清单 + 交付稿
 ```
 
 ## 三、模块职责
@@ -52,8 +55,12 @@ biddocument/
 | `analyze_body.py` | 条款/否决/技术参数/评分表抽取 | 不做章节规划 |
 | `analyze_format.py` | 响应格式 → 章节与槽位 | 不填值 |
 | `scoring_matrix.py` | 评分点结构化、分值与覆盖校验、章节映射 | 不生成正文 |
+| `chapter_plan.py` | 评分点按章聚合成任务卡 | 不判定得分 |
 | `advantage_report.py` | 企业优势提炼与缺口识别 | 只引用真实资料 |
+| `enterprise_index.py` | 企业资料目录索引（只读标签） | 不读正文/不复制 |
 | `enterprise_data.py` | 企业资信加载、字段映射、冲突记录 | 不外传数据 |
+| `veto_from_analysis.py` | 否决条款分类/关键词/证据桥接 | 不做合规判定 |
+| `verify_docx.py` | 最终 DOCX 回读校验 | 不改内容 |
 | `generate_from_template.py` | 模版驱动逐章生成、资信回填、取材清单 | 不排版 |
 | `render_docx.py` | 逐章 md → docx | 不改内容 |
 | `generate_bid.py` | 原格式保真生成 | 不替换原格式 |
@@ -77,7 +84,7 @@ biddocument/
 
 ## 五、质量与安全
 
-- 质量：每个脚本可独立运行、有确定退出码；`tests/` 覆盖解析、矩阵、生成、质检、安全五类。
+- 质量：每个脚本可独立运行、有确定退出码；`tests/` 17 个用例覆盖解析、矩阵、任务卡、生成、DOCX、veto、索引、安全；`tests/evals/run_evals.py` 跑 10 个业务场景并输出量化通过率（缺依赖的场景如实跳过，不伪造）。
 - 数据：企业资料只在本地读取；`tools/check_git_safety.py` 在提交与推送前拦截企业数据、凭据与生成产物。
 - 可追溯：评分点记录原文与页码；生成结果输出 `00_取材清单.json`，逐章记录资信来源与占位。
 

@@ -1,6 +1,38 @@
 # 更新日志
 
-## [未发布] 2026-12-13
+## [第二轮] 2026-12-13
+
+### 审计与竞品研究
+- 新增 `docs/SECOND_ROUND_AUDIT.md`：以代码/测试证据复核第一轮成果，逐项五档标注（发现"评分矩阵未接入生成""证据链断在解析层""DOCX 无目录/页码/回读"等真实缺口）
+- 新增 `docs/SECOND_ROUND_COMPETITOR_ANALYSIS.md`：10 个高 Star 仓库源码级研究（含 Star/许可证/研究日期），列明吸收与拒绝清单
+
+### 生成链路（核心）
+- 新增 `scripts/chapter_plan.py`：评分矩阵按章聚合为《章节任务卡》，生成阶段用 `--plan` 消费；narrative 章按评分点分节（标题贴评分措辞、得分条件、招标依据页码、企业证明）
+- `generate_from_template.py` / `run_generate.py`：新增 `--plan`；逐章取材清单记录承载的评分点；修复章节标题重复输出
+- `check_bid.py`：修复报价检查重复告警；新增税率/工期/签署日期跨章一致性；新增"评分点映射章节必须真实产出"的阻断；条件章改按标题语义判定，不再硬编码 ch02a/ch03/ch07f
+
+### 证据与合规
+- `analyze_body.py`：`all_text` 保留页码/工作表名，新增 `否决条款证据`（文件+页码），否决句不再丢失出处
+- 新增 `scripts/veto_from_analysis.py`：正文分析 → `veto.json`（invalidBid/rejectionItem、严重度、关键词、页码证据）
+
+### 企业资料
+- 新增 `scripts/enterprise_index.py`：只读资料目录，按文件名归入七维度，输出索引与同名冲突；不复制、不读正文
+- `advantage_report.py`：支持 `--profile` 资料索引；优势表述改为维度化措辞 + 条数 + "可核对"指向
+
+### Word 交付
+- `render_docx.py`：新增目录域（TOC）、页眉、页脚页码；保存后重新打开校验标题/表格数量
+- 新增 `scripts/verify_docx.py`：最终 DOCX 回读校验（标题/表格/页面/页脚 PAGE 域/残留占位），输出 JSON
+
+### 测试与评估
+- 新增 `tests/test_round2.py`：18 项断言覆盖任务卡、生成消费、veto 桥接、条件章语义、资料索引、DOCX 回读；测试总数 17
+- 新增 `tests/evals/run_evals.py` + 10 个评估场景：确定性断言 + 自动通过率；OCR 场景如实跳过、写作质量留人工
+- `self_test.py`：核心脚本清单扩到 19 个
+
+### 文档
+- `SKILL.md`：description 改为纯触发描述；新增 3.5 章节任务卡、交付门槛五条；脚本表与导航更新
+- `docs/ARCHITECTURE.md`、`docs/USAGE.md`、`references/scoring-strategy.md`、`references/competitive-advantage.md` 同步新流程
+
+## [第一轮] 2026-12-13
 
 ### 安全（P0）
 - 从 Git 索引移除 `data_workspace/` 下企业真实资料、OCR 派生产物与响应 docx（本地文件保留）
