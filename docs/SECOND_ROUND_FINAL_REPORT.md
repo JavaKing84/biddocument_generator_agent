@@ -128,9 +128,9 @@ python tools/check_git_safety.py → 企业数据安全检查通过（退出码 
 
 | 项 | 状态 |
 |---|---|
-| 本轮提交 | `8b62602` docs 审计与研究；`0ea3ad0` feat 技能链路；`f6e63c5` test/evals 与文档 |
-| 组织 Gitee `upstream/develop` | `f6e63c5`（已推送） |
-| 个人 Gitee `gitee/develop` | `f6e63c5`（已推送） |
+| 本轮提交 | `8b62602` docs 审计与研究；`0ea3ad0` feat 技能链路；`f6e63c5` test/evals 与文档；`e4aff5a` 企业资料嵌套发现修复与报告 |
+| 组织 Gitee `upstream/develop` | `e4aff5a`（已推送） |
+| 个人 Gitee `gitee/develop` | `e4aff5a`（已推送） |
 | 个人 GitHub `github/develop` | `2967a96`，**暂停**（public + 历史含企业数据） |
 | force push / 历史重写 | 未执行 |
 
