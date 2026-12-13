@@ -109,7 +109,7 @@ def push_range_files() -> list[str]:
     upstream = git("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}").strip()
     if not upstream or upstream == "@{u}":
         return staged_files()
-    out = git("diff", "--name-only", f"{upstream}..HEAD")
+    out = git("diff", "--name-only", "--diff-filter=ACMR", f"{upstream}..HEAD")
     return [p for p in out.splitlines() if p.strip()]
 
 
