@@ -4,7 +4,7 @@
 - 仓库：`/home/user/Dev/Projects/pyproject/biddocument`
 - 分支：`develop`
 - 基线：`bc8f71c`（远端原有 HEAD）
-- 交付 HEAD：`bb76401`
+- 交付 HEAD：`aff532b`（含本报告提交）
 
 ## 一、验收结论
 
@@ -12,12 +12,12 @@
 |---|---|---|
 | 本地仓库可用，develop 可运行 | 通过 | `self_test.py` 全项 passed；`tests/run_tests.py` 10 项通过（1 项因缺 pypdf 明确 skip） |
 | 企业数据安全检查通过 | 通过 | `tools/check_git_safety.py` 退出码 0；当前 HEAD 不再跟踪企业资料 |
-| Gitee 组织仓库已更新 | 通过 | `ncepu-bj/biddocument_generator_agent` `develop` = `bb76401` |
-| 个人 Gitee 仓库已更新 | 通过 | `ma-lichen/biddocument_generator_agent` `develop` = `bb76401` |
+| Gitee 组织仓库已更新 | 通过 | `ncepu-bj/biddocument_generator_agent` `develop` = `aff532b` |
+| 个人 Gitee 仓库已更新 | 通过 | `ma-lichen/biddocument_generator_agent` `develop` = `aff532b` |
 | 个人 GitHub 仓库已更新 | **暂停（安全阻塞）** | 仓库为 public 且历史已含企业数据，按安全要求暂停推送，见第四节 |
 | PR、竞品研究、审计、架构、使用、测试文档齐全 | 通过 | `README.md`、`docs/` 6 份、`CHANGELOG.md`、`tests/` |
 
-## 二、提交记录（`bc8f71c..bb76401`）
+## 二、提交记录（`bc8f71c..aff532b`）
 
 | Commit | 类型 | 内容 |
 |---|---|---|
@@ -26,7 +26,7 @@
 | `a119ec1` | 功能 | 评分矩阵、竞争优势、取材清单、资信回填、废标风险分级、技能收敛 |
 | `faa0f67` | 文档 | README / 架构 / 使用 / 无人值守协议 / CHANGELOG |
 | `d62fe29` | 修复 | 推送前检查误把删除文件当风险 |
-| `bb76401` | 合并 | 合并远端 NeptunZ 的 README 更新，统一为六阶段口径 |
+| `aff532b` | 合并 | 合并远端 NeptunZ 的 README 更新，统一为六阶段口径 |
 | `f456d1f` `cf6496c` | 远端 | 协作者原有提交，已合并保留 |
 
 净变更：182 个文件，+2,486 / −21,500 行（主要为企业数据与重复技能移除）。
@@ -77,7 +77,7 @@
 - 建议（按优先级）：
   1. 立即把该仓库转为 **private**（GitHub Settings → Danger Zone → Change visibility）；
   2. 若确需公开，删除重建仓库或使用 `git filter-repo` 清理历史后强推（需你明确授权，并会改变所有协作者的克隆）；
-  3. 处理完成后告诉我，我再推送 `bb76401`。
+  3. 处理完成后告诉我，我再推送 `aff532b`。
 
 ### 2. 远端历史仍含企业数据（未重写）
 
