@@ -64,15 +64,17 @@ python $S/run_analyze.py --dir 招标文件/ --out 分析/
 python $S/scoring_matrix.py --analysis 分析/正文分析.json \
   --template 分析/标书写作要求模版.json --out 分析/评分矩阵
 
-# 2.5) 企业资料索引（只读文件名，不复制内容）
-python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json
+# 2.5) 企业资料索引 + 证据匹配（只读文件名/指纹，不复制内容）
+python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json [--cache 分析/企业资料索引.json]
+python $S/evidence_store.py --index 分析/企业资料索引.json --scoring 分析/评分矩阵.json \
+  --facts 企业资料/ --out 分析/评分矩阵_含证据
 
 # 3) 竞争优势分析
-python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵.json \
+python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵_含证据.json \
   --profile 分析/企业资料索引.json --out 分析/竞争优势
 
 # 3.5) 章节任务卡（评分点 → 章节，生成阶段必须消费）
-python $S/chapter_plan.py --scoring 分析/评分矩阵.json \
+python $S/chapter_plan.py --scoring 分析/评分矩阵_含证据.json \
   --template 分析/标书写作要求模版.json --advantage 分析/竞争优势.json --out 分析/章节任务卡
 
 # 4) 缺失项填写指引

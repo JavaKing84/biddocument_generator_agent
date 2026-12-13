@@ -94,3 +94,33 @@ biddocument/
 可选：OCR（PaddleOCR 系），未安装时扫描件解析降级为 `needs_ocr`。
 
 新增依赖的准入：能复用现有依赖就不新增；必须新增时说明必要性、体积、许可证与替代方案。评分矩阵、优势分析、安全检查、测试全部使用标准库。
+
+## 九、第三轮扩展：资料索引与证据状态
+
+```text
+企业资料目录（只读）
+   └─ enterprise_index.py ──► 企业资料索引.json（分类/指纹/有效期/增量/冲突）
+                                      │
+评分矩阵 ──► evidence_store.py ───────┴──► 评分矩阵_含证据.json
+                                      │      （VERIFIED/PENDING/MISSING/EXPIRED/CONFLICT/NOT_REQUIRED）
+                                      ├─► advantage_report（优势/缺口）
+                                      └─► chapter_plan（任务卡带证据状态）
+                                                 │
+                                         generate --plan（按评分点分节）
+                                                 │
+                              check_bid（过期/冲突阻断 + 待核验提示）
+```
+
+设计约束：
+
+1. 索引与证据都写在**私有目录或临时目录**，不进入仓库；
+2. 证据判断是确定性的（路径/文件名/指纹/有效期），语义判断仍交给模型与人工；
+3. 新增资料类别只需扩展 `CATEGORY_RULES` 与 `MATCH_RULES`，不动主流程；
+4. 不引入数据库、不引入向量检索；索引为单个 JSON，可增量刷新。
+
+## 十、合成演示数据
+
+`demo/synthetic/` 是独立于真实数据的演示与回归集：虚构企业、虚构招标、虚构评分与模版。它同时承担两个作用：
+
+- 比赛/演示：不暴露客户信息；
+- 回归：`tests/test_evidence.py` 校验其合成标记与索引行为。

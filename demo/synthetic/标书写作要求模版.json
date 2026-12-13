@@ -1,0 +1,14 @@
+{
+  "_notice": "SYNTHETIC DEMO DATA",
+  "chapters": [
+    {"id": "chT1", "no": "一", "title": "技术方案", "type": "narrative",
+     "outline": ["技术参数响应", "产品配置"]},
+    {"id": "chT2", "no": "二", "title": "业绩与人员", "type": "narrative",
+     "outline": ["类似项目业绩", "项目人员配置"]},
+    {"id": "chT3", "no": "三", "title": "售后服务方案", "type": "narrative",
+     "outline": ["服务网络", "响应时间", "备件保障"]},
+    {"id": "chT4", "no": "四", "title": "投标函", "type": "fixed_form",
+     "verbatim": "致：示例工业园区管理委员会\n我方已仔细阅读招标文件，愿以人民币（大写）____元（￥____）的投标总报价，工期 30 日，按合同约定完成本项目。\n投标人：____（盖章）\n法定代表人或授权代表：____\n日期：____年__月__日",
+     "checks": ["投标总报价", "工期"]}
+  ]
+}

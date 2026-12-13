@@ -121,3 +121,76 @@ cd .skills/bid-writing-suite && python scripts/self_test.py
 ```
 
 期望：测试 `OK (skipped=1)`，安全检查退出码 0，自检各项 `passed`。
+
+---
+
+# 第三轮交付（真实企业资料受控研究 + 三仓交付）
+
+- 日期：2026-12-13
+- 范围：本地 `biddocument`、企业资料只读目录、Gitee A/B、GitHub C
+- 原则：真实资料只做本地只读研究；通用能力进代码；客户信息不进入任何仓库
+
+## 1. 真实资料盘点（只读、聚合）
+
+| 指标 | 值 |
+|---|---|
+| 目录 / 文件 | 276 / 5,214 |
+| 总体量 | 约 7.7 GB |
+| 主要类型 | 图片 4,571、docx 307、pdf 4、xlsx 0（本轮样例中） |
+| 重复 | 51 组内容重复 / 276 个冗余文件 |
+| 空目录 | 2 |
+
+详细脱敏分析见 `docs/ENTERPRISE_DATA_ANALYSIS.md`；未输出任何客户名称、人员、证件号、公章或合同内容。
+
+## 2. 由真实结构驱动的能力升级
+
+| 问题 | 能力 | 位置 |
+|---|---|---|
+| 用户放入资料后需逐个解释 | 目录索引 + 分类 + 冲突检测 | `enterprise_index.py` |
+| 大目录重复解析 | sha256 + `--cache` 增量 | 同上 |
+| 证书过期仍被引用 | 有效期推断 + EXPIRED | `enterprise_index` / `evidence_store` |
+| 评分点找不到证据 | 评分点→资料匹配 + 证据状态 | `evidence_store.py` |
+| 价格项被误判缺资料 | NOT_REQUIRED | 同上 |
+| 证据问题不阻断交付 | 过期/冲突 error，待核验 warn | `check_bid.py` |
+| 演示可能泄露真实资料 | 全虚构演示集 | `demo/synthetic/` |
+| 敏感文件误入库 | 路径/内容/全历史扫描 | `tools/check_git_safety.py` |
+
+## 3. 测试结果（实际运行）
+
+```text
+python tests/run_tests.py        → Ran 25 tests, OK (skipped=1: pypdf 未安装)
+python tests/evals/run_evals.py  → 10 场景：通过 8 / 失败 0 / 跳过 1 / 人工 1
+python .skills/.../self_test.py  → ok: true, core_scripts: 20
+python tools/check_git_safety.py → 通过（退出码 0）
+```
+
+## 4. 数据安全结论
+
+- 当前工作树：无企业原始文件、无公章、无真实索引、无真实投标文件；
+- 历史暴露仍存在：220 条全历史命中（构建产物 21、真实招标文档 9、业务工作区约 150、企业目录说明约 40），详见 `docs/SECURITY_AUDIT.md` 第八节；
+- GitHub 仓库为 public 且历史含企业数据，**本轮继续暂停推送**；
+- 未执行任何历史重写、force push 或原始资料删除。
+
+## 5. Git 与三仓状态
+
+| 仓库 | 分支 | 状态 |
+|---|---|---|
+| Gitee A（upstream，组织） | develop | 本轮提交已推送 |
+| Gitee B（gitee，个人） | develop | 本轮提交已推送 |
+| GitHub C（github，public） | develop | 暂停（历史泄露未处置） |
+
+## 6. 阻塞项与待授权动作
+
+1. GitHub 转 private 或清理历史（需负责人授权）；
+2. 真实资料 OCR：当前仅记录路径与分类，不读取正文；如需提取，必须在离线环境并确认授权；
+3. 大规模图片证照的版面识别未引入重型模型，保持轻量。
+
+## 7. 验收对照
+
+- Skill 仍为单入口 + references/scripts/templates，无服务、无数据库、无队列；
+- 企业资料可被索引、分类、匹配与状态校验；
+- 评分矩阵经任务卡进入生成物；
+- 缺失/过期/冲突证据可识别并阻断；
+- DOCX 可回读校验；
+- 合成演示数据可用且不含真实信息；
+- 本轮测试与安全检查通过；Gitee A/B 已同步，GitHub 暂停并记录原因。

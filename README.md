@@ -92,8 +92,9 @@ S=.skills/bid-writing-suite/scripts
 python $S/run_analyze.py --dir 招标文件/ --out 分析/
 python $S/scoring_matrix.py --analysis 分析/正文分析.json --template 分析/标书写作要求模版.json --out 分析/评分矩阵
 python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json
-python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵.json --profile 分析/企业资料索引.json --out 分析/竞争优势
-python $S/chapter_plan.py --scoring 分析/评分矩阵.json --template 分析/标书写作要求模版.json --advantage 分析/竞争优势.json --out 分析/章节任务卡
+python $S/evidence_store.py --index 分析/企业资料索引.json --scoring 分析/评分矩阵.json --facts 企业资料/ --out 分析/评分矩阵_含证据
+python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵_含证据.json --profile 分析/企业资料索引.json --out 分析/竞争优势
+python $S/chapter_plan.py --scoring 分析/评分矩阵_含证据.json --template 分析/标书写作要求模版.json --advantage 分析/竞争优势.json --out 分析/章节任务卡
 python $S/run_generate.py --template 分析/标书写作要求模版.json --project 项目数据.json --credit 企业资料/ --plan 分析/章节任务卡.json --out 生成结果/
 python $S/veto_from_analysis.py --analysis 分析/正文分析.json --out 分析/veto.json
 python $S/check_bid.py --template 分析/标书写作要求模版.json --project 项目数据.json --out 生成结果/ \
@@ -104,9 +105,19 @@ python $S/verify_docx.py --docx 生成结果/商务标书.docx --report 生成�
 ## 测试
 
 ```bash
-python tests/run_tests.py        # 单元 + 端到端，共 18 个用例
+python tests/run_tests.py        # 单元 + 端到端，共 25 个用例
 python tests/evals/run_evals.py  # 10 个业务评估场景，输出量化通过率
 ```
+
+## 合成演示数据
+
+`demo/synthetic/` 提供一套**完全虚构**的企业资料 + 招标文件 + 评分标准，用于演示与回归：
+
+```bash
+python .skills/bid-writing-suite/scripts/enterprise_index.py --dir demo/synthetic/企业资料 --out /tmp/demo_index.json
+```
+
+所有文件均标注 `SYNTHETIC DEMO DATA`，与任何真实企业无关；真实资料只允许本地只读使用。
 
 全部使用合成数据；缺少可选依赖（如 pypdf）的用例会明确 skip，不伪造通过。
 

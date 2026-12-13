@@ -1,0 +1,17 @@
+{
+  "_notice": "SYNTHETIC DEMO DATA",
+  "project_name": "示例园区配电设备采购项目",
+  "total_score": 95,
+  "items": [
+    {"category": "技术", "content": "技术参数响应", "points": 20,
+     "condition": "技术参数逐条响应，负偏离每项扣2分", "source_text": "技术参数响应", "chapter": "chT1"},
+    {"category": "业绩", "content": "类似项目业绩", "points": 15,
+     "condition": "近三年每提供1个同类合同得5分，最高15分", "source_text": "类似项目业绩", "chapter": "chT2"},
+    {"category": "人员", "content": "项目人员配置", "points": 10,
+     "condition": "项目经理具备执业资格得5分，团队配置合理得5分", "source_text": "项目人员配置", "chapter": "chT2"},
+    {"category": "服务", "content": "售后服务体系", "points": 10,
+     "condition": "服务网点、响应时间、备件保障综合评分", "source_text": "售后服务体系", "chapter": "chT3"},
+    {"category": "价格", "content": "投标报价", "points": 40,
+     "condition": "评标价最低者得40分", "source_text": "投标报价", "chapter": "chT4"}
+  ]
+}

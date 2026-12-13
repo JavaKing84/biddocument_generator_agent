@@ -129,3 +129,16 @@
 - MinerU / Docling / MarkItDown 未做本地部署实测，仅核验元数据、README 与依赖描述；结论基于"默认零新增重依赖"原则。
 - OpenBidKit 为 blobless 克隆，未逐文件通读全部业务代码，结论基于其服务层入口与文档。
 - Star 数为 2026-12-13 快照，会变化。
+
+---
+
+## 第三轮补充（2026-12-13）
+
+第二轮已完成 10 个仓库的源码级研究（Anthropic Skills、Superpowers、Addy Osmani、OpenAI Skills、MinerU、Docling、Unstructured、OpenBidKit、BidMaster-Pro、BidCraft），Star/许可证/研究日期与逐项吸收/拒绝清单见 `docs/SECOND_ROUND_COMPETITOR_ANALYSIS.md`。
+
+第三轮据此落到两处真实改动：
+
+1. **文档解析**：只吸收 MinerU 的"页码 locator"、Docling 的"统一中间表示"、Unstructured 的"元素元数据（页码/类型）"，不引入其运行时依赖；`extract.py` 保持 python-docx/openpyxl/pypdf。
+2. **资料与证据**：借鉴 BidCraft 的"全局事实表 + 评分项结构化 + 数字一致性"，实现为轻量 JSON 索引与 `evidence_store.py`（状态机而非数据库）。
+
+未采用：Electron/Web 评审界面、LangGraph/向量库/PostgreSQL/Redis、多 runtime 插件打包。

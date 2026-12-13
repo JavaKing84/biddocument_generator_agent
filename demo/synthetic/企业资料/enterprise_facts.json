@@ -1,0 +1,32 @@
+{
+  "_notice": "SYNTHETIC DEMO DATA - 全部虚构，与真实企业无关",
+  "company": {
+    "name": "华北示例电气科技有限公司",
+    "credit_code": "91110000DEMO00001X",
+    "legal_person": "张示例",
+    "registered_capital": "5000万元",
+    "address": "示例省示例市示例区示例路1号",
+    "established": "2015-01-01"
+  },
+  "qualifications": [
+    {"name": "质量管理体系认证（示例）", "no": "DEMO-ISO9001-001", "valid_until": "2027-12-31"},
+    {"name": "环境管理体系认证（示例）", "no": "DEMO-ISO14001-001", "valid_until": "2027-12-31"},
+    {"name": "安全生产许可证（示例）", "no": "DEMO-SAFE-001", "valid_until": "2026-06-30"}
+  ],
+  "projects": [
+    {"name": "示例园区配电设备采购项目", "amount": 860, "year": 2024, "customer": "示例工业园区"},
+    {"name": "示例医院箱式变电站项目", "amount": 430, "year": 2023, "customer": "示例人民医院"},
+    {"name": "示例数据中心低压柜项目", "amount": 275, "year": 2023, "customer": "示例数据服务公司"}
+  ],
+  "staff": [
+    {"name": "李示例", "title": "项目经理", "cert": "示例建造师证", "years": 9},
+    {"name": "王示例", "title": "电气工程师", "cert": "示例工程师证", "years": 6}
+  ],
+  "technology": [
+    {"name": "示例智能配电监测软件著作权", "no": "DEMO-SR-001"},
+    {"name": "示例低压柜结构实用新型专利", "no": "DEMO-PT-001"}
+  ],
+  "service": [
+    {"name": "示例市及周边 4 小时到场服务承诺", "note": "虚构服务网点"}
+  ]
+}

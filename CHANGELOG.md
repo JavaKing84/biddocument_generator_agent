@@ -1,5 +1,27 @@
 # 更新日志
 
+## [第三轮] 2026-12-13
+
+### 真实企业资料本地研究（脱敏）
+- 新增 `docs/ENTERPRISE_DATA_ANALYSIS.md`：只读盘点 276 目录 / 5,214 文件 / 约 7.7GB，文件类型分布、51 组重复、通用目录→优势维度映射、空字段模板与数据边界；不含任何客户名称、人员、证件号、合同金额
+- 新增 `demo/synthetic/`：完全虚构的企业资料、招标文件、评分标准、写作模版与项目数据，逐文件标注 `SYNTHETIC DEMO DATA`
+
+### 企业资料索引与证据匹配（核心）
+- `enterprise_index.py`：新增 sha256 内容指纹、`--cache` 增量扫描、有效期推断（文件名“有效期至 YYYY-MM”）、同名冲突与重复组、分类扩展为 8 类 + 待识别
+- 新增 `scripts/evidence_store.py`：评分点 → 企业证据的确定性匹配，输出 VERIFIED / PENDING / MISSING / EXPIRED / CONFLICT / NOT_REQUIRED 与完整度；价格类不误判为缺失
+- `chapter_plan.py`：任务卡与摘要携带 `evidence_status` 与状态分布
+- `check_bid.py`：证据过期、证据冲突阻断（error），待核验提示（warn）
+
+### 安全
+- `tools/check_git_safety.py`：新增私有目录/OCR/公章/身份证类路径规则、`*.pfx`、`--history-all` 全历史扫描（只输出 SHA+路径）、合成数据白名单
+- `.gitignore`：补充 `enterprise_credit_data/`、`private_data/`、OCR/私有索引派生目录、公章/营业执照/身份证文件名与 `*.pfx`
+- `docs/SECURITY_AUDIT.md`：新增第三轮复扫结果（220 条历史命中分类、关键提交、处置建议）；GitHub 保持暂停推送
+
+### 测试与文档
+- 新增 `tests/test_evidence.py`：证据状态分支、匹配/缺失、过期优先、索引增量与有效期解析、安全路径规则、合成数据标记；测试总数 25
+- `self_test.py` 核心脚本增至 20
+- `SKILL.md`、`README.md`、`docs/USAGE.md`、`docs/ARCHITECTURE.md`、`docs/UNATTENDED_PROTOCOL.md` 同步新流程与暂停规则
+
 ## [第二轮] 2026-12-13
 
 ### 审计与竞品研究
