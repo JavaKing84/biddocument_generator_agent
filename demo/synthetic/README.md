@@ -33,11 +33,13 @@ python $S/chapter_plan.py --scoring /tmp/demo_matrix_evidenced.json \
 
 # 6) 生成 + 质检 + Word
 python $S/run_generate.py --template demo/synthetic/标书写作要求模版.json \
-    --project demo/synthetic/项目数据.json --credit demo/synthetic/企业资料 \
+    --project demo/synthetic/项目数据.json \
     --plan /tmp/demo_plan.json --out /tmp/demo_out
 python $S/check_bid.py --template demo/synthetic/标书写作要求模版.json \
-    --project demo/synthetic/项目数据.json --out /tmp/demo_out \
+    --project demo/synthetic/项目数据.json --out /tmp/demo_out/生成结果 \
     --scoring /tmp/demo_matrix_evidenced.json --report /tmp/demo_out/检查报告.json
-python $S/render_docx.py --out /tmp/demo_out/商务标书 --title "示例商务标"
-python $S/verify_docx.py --docx "/tmp/demo_out/示例商务标.docx"
+python $S/verify_docx.py --docx "/tmp/demo_out/商务标书.docx"
+python $S/verify_docx.py --docx "/tmp/demo_out/技术标书.docx"
 ```
+
+第 3 步展示未人工核验的初稿。可使用 [逐项证据核验记录](../../.skills/bid-writing-suite/references/content-evidence-rules.md#10-逐项证据核验记录) 为合成原件添加定位和指纹，然后重跑第 3 至 6 步。

@@ -225,12 +225,14 @@ def render_narrative(ch: dict, plan_ch: dict | None = None) -> str:
             if ev:
                 lines.append(f"**招标依据**：{ev.get('file', '')}"
                              + (f" 第 {ev.get('page')} 页" if ev.get("page") else "") + "\n")
-            ents = i.get("enterprise_evidence") or []
-            if ents:
+            status = i.get("evidence_status")
+            sources = i.get("enterprise_evidence") or []
+            if status == "VERIFIED" and sources and all(
+                    source.get("file") and source.get("locator") for source in sources):
                 lines.append("**企业证明**：" + "；".join(
-                    f"{e.get('file', '')}（{e.get('note', '')}）" for e in ents) + "\n")
-            else:
-                lines.append("**企业证明**：【待补：该评分点的证明材料】\n")
+                    f"{source['file']}（{source['locator']}）" for source in sources) + "\n")
+            elif status != "NOT_REQUIRED":
+                lines.append("**企业证明**：【待补：该评分点的证明材料或核验记录】\n")
             lines.append("【待补：正文（依据招标文件技术规格书 + 对应资信库）】\n")
         return "\n".join(lines)
     for i, item in enumerate(ch.get("outline", []), 1):

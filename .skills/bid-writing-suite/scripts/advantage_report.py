@@ -162,17 +162,6 @@ def build(facts: dict, scoring_items: list[dict], profile: list[tuple[str, str]]
     }
 
 
-DIM_PHRASE = {
-    "资质": "已取得并保持有效的资质与认证",
-    "业绩": "具备可核验的同类项目业绩",
-    "人员": "配备可核验的专职人员与执业资格",
-    "技术": "拥有可核验的技术积累（专利/检测/研发）",
-    "财务": "具备可核验的财务与信用实力",
-    "服务": "具备可落地的服务与售后保障",
-    "信誉": "拥有可核验的信誉与荣誉记录",
-}
-
-
 def template_statement(dim: str, values: list[tuple[str, str]]) -> str:
     """用值的"名称类"字段成句，并显式给出条数与"可核对"指向，避免空泛形容。"""
     names = []
@@ -184,8 +173,7 @@ def template_statement(dim: str, values: list[tuple[str, str]]) -> str:
         names = [v for _, v in values[:2]]
     sample = "、".join(names[:4])
     more = f"等 {len(names)} 项" if len(names) > 4 else ""
-    return (f"我公司{DIM_PHRASE.get(dim, f'在{dim}方面')}：{sample}{more}。"
-            f"以上信息均可通过随附证明材料逐项核对。")
+    return f"{dim}候选线索：{sample}{more}。引用前逐项核对原件与评分条件。"
 
 
 def render_md(report: dict) -> str:
@@ -193,20 +181,20 @@ def render_md(report: dict) -> str:
     lines = [
         "# 企业竞争优势分析",
         "",
-        f"- 可用优势维度：{s['advantage_count']} 个（{'、'.join(s['dimensions_with_data']) or '无'}）",
+        f"- 优势线索维度：{s['advantage_count']} 个（{'、'.join(s['dimensions_with_data']) or '无'}）",
         f"- 资料缺口维度：{s['gap_count']} 个",
         "",
-        "## 一、可用优势（只能引用真实资料）",
+        "## 一、待核验的优势线索",
         "",
     ]
     if not report["advantages"]:
         lines.append("暂无。企业资料中未识别到可用的竞争优势线索。")
     for a in report["advantages"]:
         lines += [
-            f"### {a['id']} · {a['dimension']}（强度：{a['strength']}）",
+            f"### {a['id']} · {a['dimension']}（线索数量等级：{a['strength']}）",
             "",
             f"- 表述：{a['statement']}",
-            f"- 证据来源：" + "；".join(f"`{e['source']}` = {e['value'][:40]}" for e in a["evidence"]),
+            f"- 线索来源：" + "；".join(f"`{e['source']}` = {e['value'][:40]}" for e in a["evidence"]),
         ]
         if a["scoring_items"]:
             lines.append("- 对应评分点：" + "；".join(
@@ -227,7 +215,7 @@ def render_md(report: dict) -> str:
         "",
         "## 三、使用规则",
         "",
-        "1. 只有证据来源指向企业真实文件的表述可以写入标书；",
+        "1. 只有通过当前评分项核验的企业事实可以写入标书；",
         "2. 缺口维度一律写【待补：…】，不得用行业通用说法替代企业事实；",
         "3. 同一优势在多个评分点复用时，表述要一致，不重复堆砌。",
     ]

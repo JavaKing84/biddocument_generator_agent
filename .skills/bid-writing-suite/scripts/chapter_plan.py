@@ -107,6 +107,7 @@ def build(scoring: dict, template: dict, advantage: dict | None) -> dict:
                 "evidence": i.get("evidence") or {},
                 "enterprise_evidence": i.get("enterprise_evidence") or [],
                 "evidence_status": i.get("evidence_status"),
+                "evidence_review_note": i.get("evidence_review_note"),
                 "completeness": i.get("completeness"),
                 "strategy": i.get("strategy"),
             } for i in ch_items],
@@ -160,10 +161,14 @@ def render_md(plan: dict) -> str:
             lines.append(f"- **{i['id']}** {i.get('points')} 分｜{i.get('content')}{ev_txt}")
             if i.get("condition"):
                 lines.append(f"  - 得分条件：{i['condition']}")
+            if i.get("evidence_status"):
+                lines.append(f"  - 企业证据状态：{i['evidence_status']}")
+            if i.get("evidence_review_note"):
+                lines.append(f"  - 核验提示：{i['evidence_review_note']}")
             if i.get("strategy"):
                 lines.append(f"  - 策略：{i['strategy']}")
         for a in ch["advantages"]:
-            lines.append(f"- 优势可用（{a['dimension']}）：{a['statement']}")
+            lines.append(f"- 优势线索（{a['dimension']}）：{a['statement']}")
         for g in ch["gaps"]:
             lines.append(f"- 【待补】{g['dimension']}：{g['reason']} → {g['action']}")
         lines.append("")

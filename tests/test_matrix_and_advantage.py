@@ -76,7 +76,8 @@ class AdvantageReportTest(unittest.TestCase):
         self.assertGreaterEqual(data["summary"]["advantage_count"], 4)
         for adv in data["advantages"]:
             self.assertTrue(adv["evidence"], f"{adv['id']} 缺少证据")
-            self.assertNotIn("行业领先", adv["statement"])
+            self.assertIn("候选线索", adv["statement"])
+            self.assertNotIn("随附证明", adv["statement"])
         # 评分点有“服务”维度但企业资料没有 → 必须进入资料缺口
         self.assertTrue(any(g["dimension"] == "服务" for g in data["gaps"]))
 

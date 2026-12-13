@@ -142,3 +142,15 @@
 2. **资料与证据**：借鉴 BidCraft 的"全局事实表 + 评分项结构化 + 数字一致性"，实现为轻量 JSON 索引与 `evidence_store.py`（状态机而非数据库）。
 
 未采用：Electron/Web 评审界面、LangGraph/向量库/PostgreSQL/Redis、多 runtime 插件打包。
+
+
+## 2026-12-14 评分证据复核
+
+| 对照项目 | 可借鉴的能力 | 本轮在标书 Skill 中的落地 |
+| --- | --- | --- |
+| [OpenBidKit Yibiao](https://github.com/FB208/OpenBidKit_Yibiao)，约 3,500 星 | 标书写作、企业知识库和废标检查 | 把企业资料检索、人工核验和标书成稿串起来。正文只有在本项证明全部通过复核后才列出证明来源。 |
+| [BidMaster-Pro](https://github.com/guangshu100/BidMaster-Pro)，约 500 星 | 解读和逐项合规检查 | 将材料核验细化到每个评分点。合同和验收需同时提供时，单份可用原件无法让该项通过。 |
+| [Docling](https://github.com/docling-project/docling)，约 72,000 星 | [结构化文档与来源位置](https://docling-project.github.io/docling/concepts/docling_document/) | 在轻量 JSON 中保存原件相对路径、版本指纹和页、工作表或行定位，写作时可以回到原件核对。 |
+| [Anthropic Skills](https://github.com/anthropics/skills)，约 208,000 星 | [基于可观察结果的评测](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md#running-and-evaluating-test-cases) | 用合成资料检查同哈希副本、同名异版、条款变化、原件替换和过期时的状态，以及未经核验的证明无法进入生成稿。 |
+
+真实资料目录中有大量 DOCX 解包媒体，混入候选时会放大重复和误匹配。索引默认跳过 `media` 子目录并保留独立扫描图。有特殊目录约定时，可用 `--include-media` 恢复扫描。候选阶段按内容指纹去重，证明复核按评分条款指纹和原件版本单独保存。运行仍由 Skill 内的本地脚本和人工核验组成。

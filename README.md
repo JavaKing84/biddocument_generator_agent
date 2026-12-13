@@ -93,6 +93,7 @@ python $S/run_analyze.py --dir 招标文件/ --out 分析/
 python $S/scoring_matrix.py --analysis 分析/正文分析.json --template 分析/标书写作要求模版.json --out 分析/评分矩阵
 python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json
 python $S/evidence_store.py --index 分析/企业资料索引.json --scoring 分析/评分矩阵.json --facts 企业资料/ --out 分析/评分矩阵_含证据
+# 人工核对原件后，可追加 --review /私有目录/evidence_review.json --today YYYY-MM-DD 重跑。
 python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵_含证据.json --profile 分析/企业资料索引.json --out 分析/竞争优势
 python $S/chapter_plan.py --scoring 分析/评分矩阵_含证据.json --template 分析/标书写作要求模版.json --advantage 分析/竞争优势.json --out 分析/章节任务卡
 python $S/run_generate.py --template 分析/标书写作要求模版.json --project 项目数据.json --credit 企业资料/ --plan 分析/章节任务卡.json --out 生成结果/

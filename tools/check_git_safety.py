@@ -37,6 +37,7 @@ FORBIDDEN_PATH_PATTERNS = [
     r"(^|/)(ocr_output|extracted_private|private_index|real_documents)(/|$)",
     r"(^|/)(企业公章|公章|电子印章|营业执照|开户许可证|法人身份证|身份证正反面)[^/]*\.(png|jpg|jpeg|bmp|pdf|docx)$",
     r"(^|/)(seal|stamp|chop)[^/]*\.(png|jpg|jpeg|bmp|pdf)$",
+    r"(^|/)(enterprise_data_inventory\.[^/]+|evidence_review\.json)$",
     r"(^|/)\.env($|\.)",
     r"(^|/)\.envrc$",
     r"\.(key|pem|p12|jks|pfx)$",

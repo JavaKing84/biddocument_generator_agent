@@ -103,13 +103,14 @@ python scripts/scoring_matrix.py --analysis 正文分析.json --template 标书�
 python scripts/enterprise_index.py --dir <企业资料目录> --out 企业资料索引.json [--cache 旧索引.json]
 # 评分点 → 企业证据匹配（VERIFIED/PENDING/MISSING/EXPIRED/CONFLICT/NOT_REQUIRED）
 python scripts/evidence_store.py --index 企业资料索引.json --scoring 评分矩阵.json \
-    [--facts 企业事实.json] [--today 2026-12-13] --out 评分矩阵_含证据
+    [--facts 企业事实.json] [--review 私有目录/evidence_review.json] \
+    [--today YYYY-MM-DD] --out 评分矩阵_含证据
 python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩阵_含证据.json [--profile 企业资料索引.json] --out 竞争优势
 ```
 
-产出 `评分矩阵_含证据.json`：每个评分点带企业证据、来源文件/页码、证据状态与完整度。**目录存在不等于条件满足**：MISSING 必须补件，EXPIRED 不得引用，CONFLICT 必须人工裁决，价格类为 NOT_REQUIRED。
+索引默认跳过 `media` 子目录，保留独立扫描图。首次匹配后按 [证据核验记录](references/content-evidence-rules.md) 核对原件。用投标截止日作为 `--today` 重跑匹配。只有当前条款和全部原件通过逐项复核时，生成稿才展示企业证明及原件定位。MISSING 补件，EXPIRED 换有效材料，CONFLICT 人工裁决。
 
-产出 `竞争优势.json/.md`：按资质/业绩/人员/技术/财务/服务/信誉七个维度，只从企业真实资料中提炼优势，并给出证据路径与对应评分点；资料缺失的维度进"资料缺口"，写【待补】，**不得用行业通用说法替代企业事实**。规则详见 `references/competitive-advantage.md`。
+产出 `竞争优势.json/.md`：按资质/业绩/人员/技术/财务/服务/信誉七个维度，列出待复核的优势线索、资料来源和可能对应的评分点；资料缺失的维度进"资料缺口"，写【待补】，**不得用行业通用说法替代企业事实**。规则详见 `references/competitive-advantage.md`。
 
 ### 5.3 章节任务卡（把评分点接进生成流程）
 

@@ -68,6 +68,7 @@ python $S/scoring_matrix.py --analysis 分析/正文分析.json \
 python $S/enterprise_index.py --dir 企业资料/ --out 分析/企业资料索引.json [--cache 分析/企业资料索引.json]
 python $S/evidence_store.py --index 分析/企业资料索引.json --scoring 分析/评分矩阵.json \
   --facts 企业资料/ --out 分析/评分矩阵_含证据
+# 复核原件后重跑上一步，追加 --review /私有目录/evidence_review.json --today YYYY-MM-DD
 
 # 3) 竞争优势分析
 python $S/advantage_report.py --facts 企业资料/ --scoring 分析/评分矩阵_含证据.json \
@@ -107,7 +108,8 @@ python $S/verify_docx.py --docx 生成结果/商务标书.docx --report 生成�
 | `正文分析.json/.md` | 项目信息、关键条款、否决条款、技术参数、评分表 |
 | `标书写作要求模版.json/.md` | 逐章写作要求、槽位字典、校验点、待确认项 |
 | `评分矩阵.json/.md` | 评分点、分值、章节映射、覆盖率、校验问题 |
-| `竞争优势.json/.md` | 优势维度、证据路径、对应评分点、资料缺口 |
+| `评分矩阵_含证据.json` | 评分条款指纹、候选原件、逐项核验结论及核验基准日 |
+| `竞争优势.json/.md` | 待核验的优势线索、资料来源、对应评分点、资料缺口 |
 | `章节任务卡.json/.md` | 逐章评分点、分值、得分条件、招标原文证据、优势与缺口 |
 | `企业资料索引.json` | 只读的文件名/分类/大小/同名冲突（不含正文） |
 | `00_取材清单.json` | 逐章记录资信来源、项目数据、占位、承载的评分点 |
@@ -140,3 +142,5 @@ python $S/verify_docx.py --docx 生成结果/商务标书.docx --report 生成�
 | 企业资信冲突提示 | 以受治理字典（catalog）为准，人工核对后修正 |
 | 生成后仍有 `【待补】` | 按 `00_生成清单.md` 补件，补充后重跑 |
 | docx 排版不理想 | 用 `finalize_navigation.py` 定稿目录页码，再人工视觉验收 |
+
+企业资料索引、核验记录及下游产物保存在仓库外。逐项核验格式见 [证据核验记录](../.skills/bid-writing-suite/references/content-evidence-rules.md#10-逐项证据核验记录)。
