@@ -104,7 +104,7 @@ python $S/verify_docx.py --docx 生成结果/商务标书.docx --report 生成�
 ## 测试
 
 ```bash
-python tests/run_tests.py        # 单元 + 端到端，共 17 个用例
+python tests/run_tests.py        # 单元 + 端到端，共 18 个用例
 python tests/evals/run_evals.py  # 10 个业务评估场景，输出量化通过率
 ```
 

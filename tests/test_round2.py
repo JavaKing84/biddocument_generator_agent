@@ -93,6 +93,18 @@ class ConditionalChapterTest(unittest.TestCase):
 
 
 class EnterpriseIndexTest(unittest.TestCase):
+    def test_nested_catalog_discovery(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import enterprise_data as ed
+        with tempfile.TemporaryDirectory() as td:
+            nested = Path(td) / "_catalog"
+            nested.mkdir()
+            (nested / "enterprise_catalog.yaml").write_text(
+                "items:\n  - id: company.name\n    value: 丙公司\n    status: confirmed\n",
+                encoding="utf-8")
+            data = ed.load(td)
+            self.assertEqual(data["values"].get("company.name"), "丙公司")
+
     def test_index_classifies_without_copying(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "credit"

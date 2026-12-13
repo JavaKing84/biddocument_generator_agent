@@ -17,6 +17,7 @@
 
 ### 企业资料
 - 新增 `scripts/enterprise_index.py`：只读资料目录，按文件名归入七维度，输出索引与同名冲突；不复制、不读正文
+- `enterprise_data.py`：显式目录增加有限深度发现（真实资料常在 `_catalog/` 子目录），修复"传入目录却读不到任何字段"
 - `advantage_report.py`：支持 `--profile` 资料索引；优势表述改为维度化措辞 + 条数 + "可核对"指向
 
 ### Word 交付
@@ -24,7 +25,7 @@
 - 新增 `scripts/verify_docx.py`：最终 DOCX 回读校验（标题/表格/页面/页脚 PAGE 域/残留占位），输出 JSON
 
 ### 测试与评估
-- 新增 `tests/test_round2.py`：18 项断言覆盖任务卡、生成消费、veto 桥接、条件章语义、资料索引、DOCX 回读；测试总数 17
+- 新增 `tests/test_round2.py`：覆盖任务卡、生成消费、veto 桥接、条件章语义、资料索引、嵌套 catalog 发现、DOCX 回读；测试总数 18
 - 新增 `tests/evals/run_evals.py` + 10 个评估场景：确定性断言 + 自动通过率；OCR 场景如实跳过、写作质量留人工
 - `self_test.py`：核心脚本清单扩到 19 个
 

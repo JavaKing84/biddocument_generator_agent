@@ -84,6 +84,10 @@ def discover_candidates(explicit=None):
                 f = p / rel
                 if f.is_file():
                     files.append(f)
+            # 实际资料常放在子目录（如 _catalog/ 或 <企业名>/），做有限深度发现
+            if not files:
+                for pattern in ("**/enterprise_catalog.yaml", "**/enterprise_facts.json"):
+                    files.extend(sorted(p.glob(pattern))[:20])
     # 默认以启动命令时的工作区为根；便携包和其他 Agent 平台不得依赖原项目绝对路径。
     root = Path(os.environ.get("BID_WORKSPACE", os.getcwd())).expanduser().resolve()
     # 1) 正式企业库目录
