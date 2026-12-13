@@ -99,10 +99,15 @@ python scripts/scoring_matrix.py --analysis 正文分析.json --template 标书�
 ### 5.2 竞争优势分析（必做）
 
 ```bash
-# 可选：先给企业资料目录建索引（只读文件名，不复制内容）
-python scripts/enterprise_index.py --dir <企业资料目录> --out 企业资料索引.json
-python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩阵.json [--profile 企业资料索引.json] --out 竞争优势
+# 企业资料索引（只读文件名+指纹；增量扫描用 --cache 旧索引）
+python scripts/enterprise_index.py --dir <企业资料目录> --out 企业资料索引.json [--cache 旧索引.json]
+# 评分点 → 企业证据匹配（VERIFIED/PENDING/MISSING/EXPIRED/CONFLICT/NOT_REQUIRED）
+python scripts/evidence_store.py --index 企业资料索引.json --scoring 评分矩阵.json \
+    [--facts 企业事实.json] [--today 2026-12-13] --out 评分矩阵_含证据
+python scripts/advantage_report.py --facts 企业事实.json --scoring 评分矩阵_含证据.json [--profile 企业资料索引.json] --out 竞争优势
 ```
+
+产出 `评分矩阵_含证据.json`：每个评分点带企业证据、来源文件/页码、证据状态与完整度。**目录存在不等于条件满足**：MISSING 必须补件，EXPIRED 不得引用，CONFLICT 必须人工裁决，价格类为 NOT_REQUIRED。
 
 产出 `竞争优势.json/.md`：按资质/业绩/人员/技术/财务/服务/信誉七个维度，只从企业真实资料中提炼优势，并给出证据路径与对应评分点；资料缺失的维度进"资料缺口"，写【待补】，**不得用行业通用说法替代企业事实**。规则详见 `references/competitive-advantage.md`。
 
@@ -113,7 +118,7 @@ python scripts/chapter_plan.py --scoring 评分矩阵.json --template 标书写�
     [--advantage 竞争优势.json] --out 章节任务卡
 ```
 
-产出 `章节任务卡.json/.md`：按章节聚合评分点、分值、得分条件、招标原文证据、企业证明与优势/缺口。**生成阶段必须消费它**（路径 A 的 `--plan`），否则"评分点全覆盖"只是纸面覆盖。
+产出 `章节任务卡.json/.md`：按章节聚合评分点、分值、得分条件、招标原文证据、企业证明、证据状态与优势/缺口。**生成阶段必须消费它**（路径 A 的 `--plan`），否则"评分点全覆盖"只是纸面覆盖。
 
 ## 6. 阶段④：准备数据（企业事实 + 项目决策值）
 
@@ -208,7 +213,8 @@ python scripts/verify_docx.py --docx 商务标书.docx --report 校验报告.jso
 | `scoring_matrix.py` | 纯标准库 | 评分矩阵：评分点 → 分值 → 章节映射，校验总分与覆盖度 |
 | `chapter_plan.py` | 纯标准库 | 章节任务卡：评分点按章聚合，生成阶段用 `--plan` 消费 |
 | `advantage_report.py` | 纯标准库 | 竞争优势分析：优势维度、证据路径、资料缺口（可接企业资料索引） |
-| `enterprise_index.py` | 纯标准库 | 企业资料目录索引：按文件名归类，只读不复制 |
+| `enterprise_index.py` | 纯标准库 | 企业资料索引：分类、sha256 指纹、有效期推断、增量复用、同名/重复冲突 |
+| `evidence_store.py` | 纯标准库 | 评分点 → 企业证据：证据状态（VERIFIED/PENDING/MISSING/EXPIRED/CONFLICT/NOT_REQUIRED）与完整度 |
 | `veto_from_analysis.py` | 纯标准库 | 正文分析 → veto.json：否决项分类、严重度、关键词、页码证据 |
 | `verify_docx.py` | python-docx | 最终 DOCX 回读校验：标题/表格/页面/页脚页码/残留占位 |
 | `make_form.py` | 纯标准库 | 缺失项填写指引表单（HTML + 可选 Word） |

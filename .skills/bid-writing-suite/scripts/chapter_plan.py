@@ -106,12 +106,19 @@ def build(scoring: dict, template: dict, advantage: dict | None) -> dict:
                 "source_text": i.get("source_text"),
                 "evidence": i.get("evidence") or {},
                 "enterprise_evidence": i.get("enterprise_evidence") or [],
+                "evidence_status": i.get("evidence_status"),
                 "completeness": i.get("completeness"),
                 "strategy": i.get("strategy"),
             } for i in ch_items],
             "advantages": adv_by_chapter.get(cid, []),
             "gaps": gaps_by_chapter.get(cid, []),
         })
+
+    by_status: dict[str, int] = {}
+    for i in items:
+        st = i.get("evidence_status")
+        if st:
+            by_status[st] = by_status.get(st, 0) + 1
 
     return {
         "summary": {
@@ -122,6 +129,7 @@ def build(scoring: dict, template: dict, advantage: dict | None) -> dict:
             "points_mapped": round(points_mapped, 2),
             "unmapped_items": unmapped,
             "missing_evidence_items": missing_evidence,
+            "evidence_by_status": by_status,
         },
         "chapters": out_chapters,
     }

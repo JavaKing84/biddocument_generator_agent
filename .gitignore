@@ -26,6 +26,20 @@ data_workspace/project_bidding_data/*
 !data_workspace/project_bidding_data/询问/
 data_workspace/project_bidding_data/询问/*
 
+# 仓库外的私有资料目录 / 派生私有产物
+enterprise_credit_data/
+enterprise_credit_data.example/
+enterprise_data/
+private_data/
+customer_data/
+**/ocr_output/
+**/extracted_private/
+**/private_index/
+**/real_documents/
+**/*公章*
+**/*营业执照*
+**/*身份证*
+
 # 生成产物与运行输出
 生成结果/
 output/
@@ -44,6 +58,7 @@ outputs/
 *.key
 *.pem
 *.p12
+*.pfx
 *.jks
 credentials*
 *secret*

@@ -163,12 +163,28 @@ def main() -> None:
             warn(f"评分点企业资料缺失：{', '.join(missing[:10])}")
         if unknown:
             warn(f"评分点资料完整度未确认：{len(unknown)} 个")
+
+        # 证据状态（evidence_store.py 产出）：过期/冲突必须人工处理
+        expired = [i["id"] for i in items if i.get("evidence_status") == "EXPIRED"]
+        conflicted = [i["id"] for i in items if i.get("evidence_status") == "CONFLICT"]
+        pending_ev = [i["id"] for i in items if i.get("evidence_status") == "PENDING"]
+        if expired:
+            err(f"证据已过期：{', '.join(expired[:10])}（不得直接引用）")
+        if conflicted:
+            err(f"证据存在冲突：{', '.join(conflicted[:10])}（需人工裁决）")
+        if pending_ev:
+            warn(f"证据待核验：{len(pending_ev)} 个评分点")
+
         scoring_result = {
             "item_count": len(items),
             "unmapped": unmapped,
             "missing": missing,
             "unknown": unknown,
             "missing_chapters": missing_chapters,
+            "expired_evidence": expired,
+            "conflict_evidence": conflicted,
+            "pending_evidence": pending_ev,
+            "evidence_by_status": scoring.get("evidence_summary", {}).get("by_status"),
             "coverage": scoring.get("summary", {}).get("coverage"),
             "sum_points": scoring.get("summary", {}).get("sum_points"),
         }

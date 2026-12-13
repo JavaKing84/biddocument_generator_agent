@@ -22,7 +22,7 @@ CORE_SCRIPTS = (
     "generate_from_template.py", "render_docx.py", "make_form.py",
     "check_bid.py", "run_generate.py", "run_analyze.py", "bid_suite.py",
     "scoring_matrix.py", "chapter_plan.py", "advantage_report.py",
-    "enterprise_index.py", "veto_from_analysis.py", "verify_docx.py",
+    "enterprise_index.py", "evidence_store.py", "veto_from_analysis.py", "verify_docx.py",
 )
 
 

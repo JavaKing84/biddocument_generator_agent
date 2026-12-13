@@ -30,6 +30,13 @@ FORBIDDEN_PATH_PATTERNS = [
     r"^data_workspace/project_work_data/(?!\.keep$).*[^/]$",    # 工作区输出（含企业数据派生）
     r"^data_workspace/upload_temp/(?!\.keep$).*[^/]$",          # 临时上传
     r"^data_workspace/project_bidding_data/(?!\.keep$|询问/).*[^/]$",
+    r"^enterprise_credit_data(/|$)",                              # 仓库旁的私有资料目录
+    r"(^|/)enterprise_data(/|$)",
+    r"(^|/)private_data(/|$)",
+    r"(^|/)customer_data(/|$)",
+    r"(^|/)(ocr_output|extracted_private|private_index|real_documents)(/|$)",
+    r"(^|/)(企业公章|公章|电子印章|营业执照|开户许可证|法人身份证|身份证正反面)[^/]*\.(png|jpg|jpeg|bmp|pdf|docx)$",
+    r"(^|/)(seal|stamp|chop)[^/]*\.(png|jpg|jpeg|bmp|pdf)$",
     r"(^|/)\.env($|\.)",
     r"(^|/)\.envrc$",
     r"\.(key|pem|p12|jks|pfx)$",
@@ -38,6 +45,10 @@ FORBIDDEN_PATH_PATTERNS = [
     r"(^|/)__pycache__/",
     r"\.pyc$",
 ]
+
+# 合成演示数据豁免：路径与文件首行均带标记才放行
+SYNTHETIC_PREFIX = "demo/synthetic/"
+SYNTHETIC_MARK = "SYNTHETIC DEMO DATA"
 
 # 禁止入库的内容特征（会扫描文本差异）
 FORBIDDEN_CONTENT_PATTERNS = [
@@ -66,10 +77,23 @@ def is_text_path(path: str) -> bool:
     return path.lower().endswith(TEXT_SUFFIXES)
 
 
+def is_synthetic(path: str) -> bool:
+    """路径与首行都明确标注合成演示数据，才允许放宽内容扫描。"""
+    if not path.startswith(SYNTHETIC_PREFIX):
+        return False
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+            return SYNTHETIC_MARK in fh.read(2000)
+    except OSError:
+        return False
+
+
 def check_paths(paths: list[str]) -> list[str]:
     problems: list[str] = []
     compiled = [re.compile(p) for p in FORBIDDEN_PATH_PATTERNS]
     for path in paths:
+        if path.startswith(SYNTHETIC_PREFIX):
+            continue
         for rx in compiled:
             if rx.search(path):
                 problems.append(f"[路径] 禁止入库：{path}（命中 {rx.pattern}）")
@@ -82,6 +106,8 @@ def check_content(paths: list[str]) -> list[str]:
     compiled = [(re.compile(p), msg) for p, msg in FORBIDDEN_CONTENT_PATTERNS]
     for path in paths:
         if not is_text_path(path):
+            continue
+        if is_synthetic(path):
             continue
         try:
             with open(path, "r", encoding="utf-8", errors="ignore") as fh:
@@ -118,11 +144,34 @@ def history_files(limit: int) -> list[str]:
     return [p for p in out.splitlines() if p.strip()]
 
 
+def history_all_risks() -> list[str]:
+    """全历史扫描：只输出 提交SHA + 路径 + 命中规则，不输出文件内容。"""
+    out = git("log", "--all", "--pretty=format:@@%H", "--name-only", "--diff-filter=A")
+    problems: list[str] = []
+    sha = ""
+    compiled = [re.compile(p) for p in FORBIDDEN_PATH_PATTERNS]
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("@@"):
+            sha = line[2:12]
+            continue
+        if line.startswith(SYNTHETIC_PREFIX):
+            continue
+        for rx in compiled:
+            if rx.search(line):
+                problems.append(f"[历史] {sha} 曾加入：{line}（命中 {rx.pattern}）")
+                break
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Git 企业数据安全检查")
     parser.add_argument("--staged", action="store_true", help="只检查暂存区")
     parser.add_argument("--pre-push", action="store_true", help="检查本次推送范围")
     parser.add_argument("--history", type=int, default=0, help="额外抽查最近 N 个提交新增的文件")
+    parser.add_argument("--history-all", action="store_true", help="全历史扫描（只报 SHA+路径）")
     args = parser.parse_args()
 
     problems: list[str] = []
@@ -145,6 +194,8 @@ def main() -> int:
 
     if args.history:
         problems += check_paths(history_files(args.history))
+    if args.history_all:
+        problems += history_all_risks()
 
     if problems:
         print("企业数据安全检查未通过：", file=sys.stderr)
